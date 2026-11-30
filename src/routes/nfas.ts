@@ -1066,9 +1066,10 @@ nfasRouter.post('/', requireRole('faculty', 'hod', 'dean', 'super_admin'), async
   });
   const total = processedItems.reduce((s: number, it: any) => s + (Number(it.amount) || 0), 0);
 
-  // Rapid submission debounce: detect identical submission within 15 seconds from the same user
+  // Rapid submission debounce: detect identical submission within 15 seconds from the same user (new NFAs only)
   const fifteenSecsAgo = Date.now() - 15 * 1000;
-  const recentDuplicate = store.data.nfas.find((n) => {
+  const isExistingDraftUpdate = Boolean(b.draft_id || b.id);
+  const recentDuplicate = !isExistingDraftUpdate && store.data.nfas.find((n) => {
     if (n.is_deleted || n.created_by !== req.user!.id) return false;
     const createdTime = new Date(n.created_at).getTime();
     if (createdTime < fifteenSecsAgo) return false;

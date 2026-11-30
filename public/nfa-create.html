@@ -1169,37 +1169,10 @@
         <div id="sdgGridContainer" class="sdg-grid"></div>
       </div>
 
-      <!-- SECTION 5: BUDGET PARTICULARS SELECTION -->
-      <div class="card">
-        <!-- PREDEFINED EVENT BUDGET PARTICULARS -->
-        <div id="eventPredefinedSection">
-          <div class="card-title">
-            <span>5. Select Event Budget Particulars</span>
-            <span class="word-badge" style="background:#EBF5FF;color:#003D8F;">Editable Qty &amp; Rate Required</span>
-          </div>
-          <div class="field-help" style="margin-bottom:12px;">
-            Select required event expenses. Rows will be automatically added to the Annexure table below. You must manually enter the Quantity and Rate for each item.
-          </div>
-          <div id="eventParticularsGridContainer" class="event-particulars-grid"></div>
-        </div>
-
-        <!-- PREDEFINED PURCHASE BUDGET PARTICULARS -->
-        <div id="purchaseParticularsSection" style="display:none;">
-          <div class="card-title">
-            <span>5. Select Purchase Budget Particulars</span>
-            <span class="word-badge" style="background:#EBF5FF;color:#003D8F;">Click Category to Add Item Row</span>
-          </div>
-          <div class="field-help" style="margin-bottom:12px;">
-            Select a procurement category below to generate a budget item row, or use &quot;+ Add Item Row&quot; below to manually enter any purchase item.
-          </div>
-          <div id="purchaseCategoriesGridContainer" class="purchase-particulars-grid"></div>
-        </div>
-      </div>
-
-      <!-- SECTION 6: MULTIPLE RESOURCE PERSONS (EVENT NFAs) -->
+      <!-- EVENT ONLY - SECTION 5: RESOURCE PERSONS & HONORARIUM BANK DETAILS -->
       <div id="resourcePersonsSection" class="card">
         <div class="card-title">
-          <span>6. Resource Persons &amp; Honorarium Bank Details</span>
+          <span>5. Resource Persons &amp; Honorarium Bank Details</span>
           <button type="button" class="secondary" style="font-size:12px;padding:4px 12px;" onclick="addResourcePersonCard()">+ Add Resource Person</button>
         </div>
         <div class="field-help" style="margin-bottom:14px;">
@@ -1216,8 +1189,32 @@
         </div>
       </div>
 
-      <!-- SECTION 7: EXPENDITURE PARTICULARS (ANNEXURE-I) -->
-      <div class="card">
+      <!-- EVENT ONLY - SECTION 6: SELECT EVENT BUDGET PARTICULARS -->
+      <div id="eventPredefinedSection" class="card">
+        <div class="card-title">
+          <span>6. Select Event Budget Particulars</span>
+          <span class="word-badge" style="background:#EBF5FF;color:#003D8F;">Editable Qty &amp; Rate Required</span>
+        </div>
+        <div class="field-help" style="margin-bottom:12px;">
+          Select required event expenses. Rows will be automatically added to the Annexure table below. You must manually enter the Quantity and Rate for each item.
+        </div>
+        <div id="eventParticularsGridContainer" class="event-particulars-grid"></div>
+      </div>
+
+      <!-- PURCHASE ONLY - SECTION 5: SELECT PURCHASE BUDGET PARTICULARS -->
+      <div id="purchaseParticularsSection" class="card" style="display:none;">
+        <div class="card-title">
+          <span>5. Select Purchase Budget Particulars</span>
+          <span class="word-badge" style="background:#EBF5FF;color:#003D8F;">Click Category to Add Item Row</span>
+        </div>
+        <div class="field-help" style="margin-bottom:12px;">
+          Select a procurement category below to generate a budget item row, or use &quot;+ Add Item Row&quot; below to manually enter any purchase item.
+        </div>
+        <div id="purchaseCategoriesGridContainer" class="purchase-particulars-grid"></div>
+      </div>
+
+      <!-- EXPENDITURE PARTICULARS (ANNEXURE-I) - Section 7 in Event, Section 6 in Purchase -->
+      <div class="card" id="expenditureItemsCard">
         <div class="card-title">
           <span id="expenditureSectionTitle">7. Event Budget Items (Annexure-I)</span>
           <div style="display:flex;gap:8px;">
@@ -1257,131 +1254,132 @@
         </div>
       </div>
 
-      <!-- SECTION 8: SUPPORTING DOCUMENTS & QUOTATIONS -->
-      <div id="supportingDocsSection" class="card">
-        <div class="card-title">8. Supporting Quotations &amp; Documents</div>
-
-        <!-- PURCHASE QUOTATIONS -->
-        <div id="purchaseQuotationsWrap" style="display:none;">
-          <div class="field-help" style="margin-bottom:14px;">
-            Institutional procurement policy requires 3 distinct competitive vendor quotations and an official comparative statement (Drafts allow partial uploads).
-          </div>
-          
-          <div class="quotations-grid">
-            <!-- Vendor 1 -->
-            <div class="quotation-card">
-              <div class="quotation-card-header">
-                <span>Quotation 1 — Vendor A</span>
-                <span class="word-badge" style="background:#E0F2FE;color:#0369A1;font-size:10px;">Vendor A</span>
+      <!-- PURCHASE ONLY - SECTION 7: MANDATORY VENDOR QUOTATIONS -->
+      <div id="purchaseQuotationsWrap" class="card" style="display:none;">
+        <div class="card-title">
+          <span>7. Mandatory Vendor Quotations (3 Distinct Vendors)</span>
+          <span class="word-badge" style="background:#E0F2FE;color:#0369A1;font-size:10px;">Mandatory on Submission</span>
+        </div>
+        <div class="field-help" style="margin-bottom:14px;">
+          Institutional procurement policy requires 3 distinct competitive vendor quotations and an official comparative statement (Drafts allow partial uploads).
+        </div>
+        
+        <div class="quotations-grid">
+          <!-- Vendor 1 -->
+          <div class="quotation-card">
+            <div class="quotation-card-header">
+              <span>Quotation 1 — Vendor A</span>
+              <span class="word-badge" style="background:#E0F2FE;color:#0369A1;font-size:10px;">Vendor A</span>
+            </div>
+            <div>
+              <label for="vName0" class="field-label" style="font-size:11.5px;">Vendor Name <span style="color:var(--danger)">*</span></label>
+              <input id="vName0" placeholder="Company / Vendor Name" style="margin-bottom:6px;font-size:12.5px;" />
+            </div>
+            <div class="grid2" style="gap:6px;margin-bottom:6px;">
+              <div>
+                <label for="vRef0" class="field-label" style="font-size:11px;">Quote Ref (Optional)</label>
+                <input id="vRef0" placeholder="e.g. QT-2026-01" style="font-size:12px;" />
               </div>
               <div>
-                <label for="vName0" class="field-label" style="font-size:11.5px;">Vendor Name <span style="color:var(--danger)">*</span></label>
-                <input id="vName0" placeholder="Company / Vendor Name" style="margin-bottom:6px;font-size:12.5px;" />
-              </div>
-              <div class="grid2" style="gap:6px;margin-bottom:6px;">
-                <div>
-                  <label for="vRef0" class="field-label" style="font-size:11px;">Quote Ref (Optional)</label>
-                  <input id="vRef0" placeholder="e.g. QT-2026-01" style="font-size:12px;" />
-                </div>
-                <div>
-                  <label for="vDate0" class="field-label" style="font-size:11px;">Quote Date (Optional)</label>
-                  <input id="vDate0" type="date" style="font-size:12px;" />
-                </div>
-              </div>
-              <div>
-                <label for="vFile0" class="field-label" style="font-size:11.5px;">Quotation Document (PDF, JPG, PNG)</label>
-                <input type="file" id="vFile0" accept=".pdf,.jpg,.jpeg,.png,.xlsx" style="display:none;" onchange="uploadQuotationFile(0, this.files[0])" />
-                <button type="button" class="secondary" style="width:100%;font-size:12px;padding:8px;" onclick="document.getElementById('vFile0').click()">
-                  Upload Quotation Document
-                </button>
-                <div id="vStatus0" class="field-help" style="margin-top:4px;">No document uploaded</div>
+                <label for="vDate0" class="field-label" style="font-size:11px;">Quote Date (Optional)</label>
+                <input id="vDate0" type="date" style="font-size:12px;" />
               </div>
             </div>
-
-            <!-- Vendor 2 -->
-            <div class="quotation-card">
-              <div class="quotation-card-header">
-                <span>Quotation 2 — Vendor B</span>
-                <span class="word-badge" style="background:#E0F2FE;color:#0369A1;font-size:10px;">Vendor B</span>
-              </div>
-              <div>
-                <label for="vName1" class="field-label" style="font-size:11.5px;">Vendor Name <span style="color:var(--danger)">*</span></label>
-                <input id="vName1" placeholder="Company / Vendor Name" style="margin-bottom:6px;font-size:12.5px;" />
-              </div>
-              <div class="grid2" style="gap:6px;margin-bottom:6px;">
-                <div>
-                  <label for="vRef1" class="field-label" style="font-size:11px;">Quote Ref (Optional)</label>
-                  <input id="vRef1" placeholder="e.g. QT-2026-02" style="font-size:12px;" />
-                </div>
-                <div>
-                  <label for="vDate1" class="field-label" style="font-size:11px;">Quote Date (Optional)</label>
-                  <input id="vDate1" type="date" style="font-size:12px;" />
-                </div>
-              </div>
-              <div>
-                <label for="vFile1" class="field-label" style="font-size:11.5px;">Quotation Document (PDF, JPG, PNG)</label>
-                <input type="file" id="vFile1" accept=".pdf,.jpg,.jpeg,.png,.xlsx" style="display:none;" onchange="uploadQuotationFile(1, this.files[0])" />
-                <button type="button" class="secondary" style="width:100%;font-size:12px;padding:8px;" onclick="document.getElementById('vFile1').click()">
-                  Upload Quotation Document
-                </button>
-                <div id="vStatus1" class="field-help" style="margin-top:4px;">No document uploaded</div>
-              </div>
-            </div>
-
-            <!-- Vendor 3 -->
-            <div class="quotation-card">
-              <div class="quotation-card-header">
-                <span>Quotation 3 — Vendor C</span>
-                <span class="word-badge" style="background:#E0F2FE;color:#0369A1;font-size:10px;">Vendor C</span>
-              </div>
-              <div>
-                <label for="vName2" class="field-label" style="font-size:11.5px;">Vendor Name <span style="color:var(--danger)">*</span></label>
-                <input id="vName2" placeholder="Company / Vendor Name" style="margin-bottom:6px;font-size:12.5px;" />
-              </div>
-              <div class="grid2" style="gap:6px;margin-bottom:6px;">
-                <div>
-                  <label for="vRef2" class="field-label" style="font-size:11px;">Quote Ref (Optional)</label>
-                  <input id="vRef2" placeholder="e.g. QT-2026-03" style="font-size:12px;" />
-                </div>
-                <div>
-                  <label for="vDate2" class="field-label" style="font-size:11px;">Quote Date (Optional)</label>
-                  <input id="vDate2" type="date" style="font-size:12px;" />
-                </div>
-              </div>
-              <div>
-                <label for="vFile2" class="field-label" style="font-size:11.5px;">Quotation Document (PDF, JPG, PNG)</label>
-                <input type="file" id="vFile2" accept=".pdf,.jpg,.jpeg,.png,.xlsx" style="display:none;" onchange="uploadQuotationFile(2, this.files[0])" />
-                <button type="button" class="secondary" style="width:100%;font-size:12px;padding:8px;" onclick="document.getElementById('vFile2').click()">
-                  Upload Quotation Document
-                </button>
-                <div id="vStatus2" class="field-help" style="margin-top:4px;">No document uploaded</div>
-              </div>
+            <div>
+              <label for="vFile0" class="field-label" style="font-size:11.5px;">Quotation Document (PDF, JPG, PNG)</label>
+              <input type="file" id="vFile0" accept=".pdf,.jpg,.jpeg,.png,.xlsx" style="display:none;" onchange="uploadQuotationFile(0, this.files[0])" />
+              <button type="button" class="secondary" style="width:100%;font-size:12px;padding:8px;" onclick="document.getElementById('vFile0').click()">
+                Upload Quotation Document
+              </button>
+              <div id="vStatus0" class="field-help" style="margin-top:4px;">No document uploaded</div>
             </div>
           </div>
 
-          <div style="background:#F8FAFC;border:1px solid var(--border);border-radius:6px;padding:14px;margin-top:14px;">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-              <strong style="font-size:13px;color:var(--primary-blue);">Comparative Statement / Comparison Document <span style="color:var(--danger)">*</span></strong>
-              <span class="word-badge" style="background:#E0F2FE;color:#0369A1;font-size:10px;">Mandatory on Submission</span>
+          <!-- Vendor 2 -->
+          <div class="quotation-card">
+            <div class="quotation-card-header">
+              <span>Quotation 2 — Vendor B</span>
+              <span class="word-badge" style="background:#E0F2FE;color:#0369A1;font-size:10px;">Vendor B</span>
             </div>
-            <div class="field-help" style="margin-bottom:10px;">Upload the institutional Comparative Statement (CS) evaluating the 3 vendor quotations (.pdf, .xlsx, .xls, .png, .jpg).</div>
-            <input type="file" id="compFile" accept=".pdf,.xlsx,.xls,.png,.jpg" style="display:none;" onchange="uploadComparativeStatementFile(this.files[0])" />
-            <button type="button" class="secondary" style="font-size:12.5px;padding:8px 16px;" onclick="document.getElementById('compFile').click()">
-              Upload Comparative Statement
-            </button>
-            <div id="compStatus" class="field-help" style="margin-top:6px;">No statement document uploaded</div>
+            <div>
+              <label for="vName1" class="field-label" style="font-size:11.5px;">Vendor Name <span style="color:var(--danger)">*</span></label>
+              <input id="vName1" placeholder="Company / Vendor Name" style="margin-bottom:6px;font-size:12.5px;" />
+            </div>
+            <div class="grid2" style="gap:6px;margin-bottom:6px;">
+              <div>
+                <label for="vRef1" class="field-label" style="font-size:11px;">Quote Ref (Optional)</label>
+                <input id="vRef1" placeholder="e.g. QT-2026-02" style="font-size:12px;" />
+              </div>
+              <div>
+                <label for="vDate1" class="field-label" style="font-size:11px;">Quote Date (Optional)</label>
+                <input id="vDate1" type="date" style="font-size:12px;" />
+              </div>
+            </div>
+            <div>
+              <label for="vFile1" class="field-label" style="font-size:11.5px;">Quotation Document (PDF, JPG, PNG)</label>
+              <input type="file" id="vFile1" accept=".pdf,.jpg,.jpeg,.png,.xlsx" style="display:none;" onchange="uploadQuotationFile(1, this.files[0])" />
+              <button type="button" class="secondary" style="width:100%;font-size:12px;padding:8px;" onclick="document.getElementById('vFile1').click()">
+                Upload Quotation Document
+              </button>
+              <div id="vStatus1" class="field-help" style="margin-top:4px;">No document uploaded</div>
+            </div>
+          </div>
+
+          <!-- Vendor 3 -->
+          <div class="quotation-card">
+            <div class="quotation-card-header">
+              <span>Quotation 3 — Vendor C</span>
+              <span class="word-badge" style="background:#E0F2FE;color:#0369A1;font-size:10px;">Vendor C</span>
+            </div>
+            <div>
+              <label for="vName2" class="field-label" style="font-size:11.5px;">Vendor Name <span style="color:var(--danger)">*</span></label>
+              <input id="vName2" placeholder="Company / Vendor Name" style="margin-bottom:6px;font-size:12.5px;" />
+            </div>
+            <div class="grid2" style="gap:6px;margin-bottom:6px;">
+              <div>
+                <label for="vRef2" class="field-label" style="font-size:11px;">Quote Ref (Optional)</label>
+                <input id="vRef2" placeholder="e.g. QT-2026-03" style="font-size:12px;" />
+              </div>
+              <div>
+                <label for="vDate2" class="field-label" style="font-size:11px;">Quote Date (Optional)</label>
+                <input id="vDate2" type="date" style="font-size:12px;" />
+              </div>
+            </div>
+            <div>
+              <label for="vFile2" class="field-label" style="font-size:11.5px;">Quotation Document (PDF, JPG, PNG)</label>
+              <input type="file" id="vFile2" accept=".pdf,.jpg,.jpeg,.png,.xlsx" style="display:none;" onchange="uploadQuotationFile(2, this.files[0])" />
+              <button type="button" class="secondary" style="width:100%;font-size:12px;padding:8px;" onclick="document.getElementById('vFile2').click()">
+                Upload Quotation Document
+              </button>
+              <div id="vStatus2" class="field-help" style="margin-top:4px;">No document uploaded</div>
+            </div>
           </div>
         </div>
+      </div>
 
-        <!-- EVENT SUPPORTING DOCS -->
-        <div id="eventDocsWrap">
-          <div class="field-help" style="margin-bottom:8px;">Upload optional event proposal note, brochure, schedule, or syllabus (PDF / Images, Max 10MB):</div>
-          <input type="file" id="eventProposalDoc" accept=".pdf,.png,.jpg,.jpeg" style="display:none;" onchange="uploadEventDoc(this.files[0])" />
-          <button type="button" class="secondary" style="font-size:12.5px;padding:8px 16px;" onclick="document.getElementById('eventProposalDoc').click()">
-            Upload Proposal Attachment
-          </button>
-          <div id="eventDocStatus" class="field-help" style="margin-top:6px;">No attachment selected</div>
+      <!-- PURCHASE ONLY - SECTION 8: COMPARATIVE STATEMENT & ATTACHMENTS -->
+      <div id="purchaseCsSection" class="card" style="display:none;">
+        <div class="card-title">
+          <span>8. Comparative Statement (CS) &amp; Procurement Documents</span>
+          <span class="word-badge" style="background:#E0F2FE;color:#0369A1;font-size:10px;">Mandatory on Submission</span>
         </div>
+        <div class="field-help" style="margin-bottom:10px;">Upload the institutional Comparative Statement (CS) evaluating the 3 vendor quotations (.pdf, .xlsx, .xls, .png, .jpg).</div>
+        <input type="file" id="compFile" accept=".pdf,.xlsx,.xls,.png,.jpg" style="display:none;" onchange="uploadComparativeStatementFile(this.files[0])" />
+        <button type="button" class="secondary" style="font-size:12.5px;padding:8px 16px;" onclick="document.getElementById('compFile').click()">
+          Upload Comparative Statement
+        </button>
+        <div id="compStatus" class="field-help" style="margin-top:6px;">No statement document uploaded</div>
+      </div>
+
+      <!-- EVENT ONLY - SECTION 8: SUPPORTING DOCUMENTS & ATTACHMENTS -->
+      <div id="eventDocsWrap" class="card">
+        <div class="card-title">8. Supporting Documents &amp; Attachments</div>
+        <div class="field-help" style="margin-bottom:8px;">Upload optional event proposal note, brochure, schedule, or syllabus (PDF / Images, Max 10MB):</div>
+        <input type="file" id="eventProposalDoc" accept=".pdf,.png,.jpg,.jpeg" style="display:none;" onchange="uploadEventDoc(this.files[0])" />
+        <button type="button" class="secondary" style="font-size:12.5px;padding:8px 16px;" onclick="document.getElementById('eventProposalDoc').click()">
+          Upload Proposal Attachment
+        </button>
+        <div id="eventDocStatus" class="field-help" style="margin-top:6px;">No attachment selected</div>
       </div>
     </form>
   </main>
@@ -1877,21 +1875,21 @@
       document.getElementById('eventDetailsWrap').style.display = !isPurchase ? 'block' : 'none';
       document.getElementById('purchaseDetailsWrap').style.display = isPurchase ? 'block' : 'none';
 
-      // Toggle predefined budget particulars
+      // Toggle predefined budget particulars & resource persons
+      document.getElementById('resourcePersonsSection').style.display = !isPurchase ? 'block' : 'none';
       document.getElementById('eventPredefinedSection').style.display = !isPurchase ? 'block' : 'none';
       document.getElementById('purchaseParticularsSection').style.display = isPurchase ? 'block' : 'none';
 
-      // Toggle resource persons
-      document.getElementById('resourcePersonsSection').style.display = !isPurchase ? 'block' : 'none';
-
       // Toggle uploads
       document.getElementById('purchaseQuotationsWrap').style.display = isPurchase ? 'block' : 'none';
+      const csEl = document.getElementById('purchaseCsSection');
+      if (csEl) csEl.style.display = isPurchase ? 'block' : 'none';
       document.getElementById('eventDocsWrap').style.display = !isPurchase ? 'block' : 'none';
 
       // Section titles
       document.getElementById('expenditureSectionTitle').textContent = isPurchase
-        ? '7. Purchase Budget Items (Select category above or add custom rows)'
-        : '7. Event Budget Items (Select from predefined list above or add custom rows)';
+        ? '6. Purchase Budget Items (Annexure-I)'
+        : '7. Event Budget Items (Annexure-I)';
 
       // Clear items table
       document.getElementById('expenditureTbody').innerHTML = '';

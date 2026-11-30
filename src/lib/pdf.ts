@@ -331,8 +331,9 @@ export function renderNfaPdf(
     const detailLabelWidth = 180;
     const detailValueWidth = contentWidth - detailLabelWidth - 10;
 
-    const renderDetailRow = (label: string, value?: string | null) => {
-      const valText = (value && value.trim()) ? value.trim() : '—';
+    const renderDetailRow = (label: string, value?: string | number | null) => {
+      const valStr = value !== undefined && value !== null ? String(value) : '';
+      const valText = valStr.trim() ? valStr.trim() : '—';
       const rowY = doc.y;
       doc.font(fontBold).fontSize(10).fillColor('#000000');
       doc.text(label, leftMargin + 6, rowY, { width: detailLabelWidth });
@@ -345,10 +346,10 @@ export function renderNfaPdf(
     const pDet = nfa.purchase_details;
     renderDetailRow('Item / Product Name:', pDet.item_name || nfa.title);
     renderDetailRow('Description / Specifications:', pDet.description || nfa.description);
-    renderDetailRow('Quantity:', pDet.quantity || (items.length > 0 ? `${items.length} item(s)` : '1 Unit'));
+    renderDetailRow('Quantity:', pDet.quantity !== undefined && pDet.quantity !== null ? pDet.quantity : (items.length > 0 ? `${items.length} item(s)` : '1 Unit'));
     renderDetailRow('Purpose / Justification:', pDet.purpose || nfa.justification);
-    if (pDet.additional_info && pDet.additional_info.trim()) {
-      renderDetailRow('Additional Information:', pDet.additional_info);
+    if (pDet.additional_info && String(pDet.additional_info).trim()) {
+      renderDetailRow('Additional Information:', String(pDet.additional_info));
     }
 
     const detailBoxHeight = doc.y - detailStartY + 6;

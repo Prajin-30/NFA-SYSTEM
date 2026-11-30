@@ -794,24 +794,33 @@ nfasRouter.get('/:id/pdf', (req: AuthedRequest, res) => {
     return { ...a, signature_image: sig };
   });
 
-  renderNfaPdf(
-    res,
-    {
-      ...nfa,
-      submitted_by_name: creator?.name || nfa.submitted_by_name,
-      hod_name: dept.hod_name || nfa.hod_name,
-      budget_subcategory_name: nfa.budget_subcategory_name || subcat?.name,
-      proposer_signature: proposerSig,
-    },
-    withItems(nfa.id),
-    dept,
-    cat,
-    project?.name,
-    enrichedApprovals,
-    fy?.label,
-    budgetType?.name,
-    budgetDetails
-  );
+  try {
+    renderNfaPdf(
+      res,
+      {
+        ...nfa,
+        submitted_by_name: creator?.name || nfa.submitted_by_name,
+        hod_name: dept.hod_name || nfa.hod_name,
+        budget_subcategory_name: nfa.budget_subcategory_name || subcat?.name,
+        proposer_signature: proposerSig,
+      },
+      withItems(nfa.id),
+      dept,
+      cat,
+      project?.name,
+      enrichedApprovals,
+      fy?.label,
+      budgetType?.name,
+      budgetDetails
+    );
+  } catch (pdfErr: any) {
+    console.error('[PDF GENERATION ERROR]:', pdfErr);
+    if (!res.headersSent) {
+      res.status(500).json({ error: 'Failed to generate PDF: ' + pdfErr.message });
+    } else {
+      res.end();
+    }
+  }
 });
 
 /** DELETE /api/nfas/:id — permanently remove a draft NFA when authorized. */
@@ -1133,7 +1142,7 @@ nfasRouter.post('/', requireRole('faculty', 'hod', 'dean', 'super_admin'), async
     nfa.purpose = b.point1 || b.purpose || '';
     nfa.description = b.point2 || b.description || '';
     nfa.justification = b.point3 || b.justification || '';
-    nfa.sdgs = b.sdgs || '';
+    nfa.sdgs = b.sdgs || (Array.isArray(b.sdg_goals) ? b.sdg_goals.join(', ') : '');
     nfa.requirements = b.requirements || '';
     nfa.total_amount = total;
     nfa.submitted_by_name = b.submitted_by_name || req.user!.name;
@@ -1182,7 +1191,7 @@ nfasRouter.post('/', requireRole('faculty', 'hod', 'dean', 'super_admin'), async
       purpose: b.point1 || b.purpose || '',
       description: b.point2 || b.description || '',
       justification: b.point3 || b.justification || '',
-      sdgs: b.sdgs || '',
+      sdgs: b.sdgs || (Array.isArray(b.sdg_goals) ? b.sdg_goals.join(', ') : ''),
       requirements: b.requirements || '',
       total_amount: total,
       status: 'draft' as NfaStatus,

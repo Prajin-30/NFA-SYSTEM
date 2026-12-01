@@ -14,7 +14,7 @@
     rel="stylesheet">
   <style>
     :root {
-      /* Official CHRIST University Blue & Gold Palette */
+      /* Official CHRIST University Institutional Palette */
       --primary-blue: #003D8F;
       /* CHRIST University Blue */
       --primary: #003D8F;
@@ -28,17 +28,16 @@
       --primary-light: #EAF2FF;
       --primary-glow: rgba(0, 61, 143, 0.18);
 
-      --accent: #D4AF37;
-      /* University Gold Accent */
-      --gold-accent: #D4AF37;
-      --accent-hover: #bfa02e;
-      --accent-light: #fefcf3;
-      /* Warm Gold Tint */
-      --accent-border: #e8d78d;
+      --accent: #003D8F;
+      /* CHRIST Blue Accent */
+      --gold-accent: #003D8F;
+      --accent-hover: #1554A5;
+      --accent-light: #EAF2FF;
+      --accent-border: #BFDBFE;
 
-      --page-background: #F5F7FA;
-      /* Page Background Light Grey */
-      --section-bg: #F5F7FA;
+      --page-background: #f8fafc;
+      /* Page Background Light Neutral Grey */
+      --section-bg: #f8fafc;
       /* Section Background */
       --bg: #FFFFFF;
       /* Clean White */
@@ -5880,17 +5879,24 @@
 
       let html = `
         <div class="card">
-          <div style="text-align:center;padding:16px 20px 20px;border-bottom:1px solid #E2E8F0;">
-            <h2 class="card-title" style="font-size:22px;font-family:'Outfit',sans-serif;color:var(--primary-blue);margin:0 0 6px;justify-content:center;">Note for Approval (NFA)</h2>
-            <div class="card-sub" style="font-size:13.5px;color:var(--text-muted);margin:0 0 16px;">Create, manage and track institutional approval requests.</div>
-            <div style="display:flex;justify-content:center;gap:12px;">
-              <button id="btnCreateNewNfa" class="primary" onclick="openDedicatedCreateNfaPage()" style="padding:10px 24px;font-size:14px;font-weight:700;box-shadow:var(--shadow-sm);border-radius:6px;display:inline-flex;align-items:center;gap:8px;">
+          <div style="text-align:center;max-width:720px;margin:0 auto;padding:24px 20px 26px;">
+            <div style="font-size:11.5px;font-weight:700;letter-spacing:0.8px;text-transform:uppercase;color:#475569;margin-bottom:6px;">
+              CHRIST (Deemed to be University) · Institutional Requests &amp; Sanctions
+            </div>
+            <h2 class="card-title" style="font-size:24px;font-family:'Outfit',sans-serif;color:var(--primary-blue);margin:0 0 8px;justify-content:center;">
+              Note for Approval (NFA) Requests
+            </h2>
+            <div class="card-sub" style="font-size:14px;color:var(--text-muted);margin:0 0 20px;line-height:1.5;">
+              Initiate new Event or Purchase NFA proposals, submit approved event posters for campus publicity, and monitor institutional sanction history.
+            </div>
+            <div style="display:flex;justify-content:center;gap:12px;flex-wrap:wrap;">
+              <button id="btnCreateNewNfa" class="primary" onclick="openDedicatedCreateNfaPage()" style="padding:11px 26px;font-size:14px;font-weight:700;border-radius:6px;display:inline-flex;align-items:center;gap:8px;">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-                Create New NFA
+                Create New NFA Request
               </button>
             </div>
           </div>
-          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 16px;background:#F8FAFC;border-bottom:1px solid #E2E8F0;">
+          <div style="border-top:1px solid #E2E8F0;display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 16px;background:#F8FAFC;border-bottom:1px solid #E2E8F0;">
             <input name="nfaSearchInput" type="text" id="nfaSearchInput" aria-label="Search Note for Approval by Reference, Title, or Proposer" placeholder="Search Ref, Title, Proposer..." value="${escapeHtml(nfaSearchQuery)}" oninput="onNfaSearchInput(this.value)" style="padding:6px 12px;font-size:13px;border:1px solid #cbd5e1;border-radius:6px;min-width:240px;flex:1;" />
             <select name="nfaStatusFilterSelect" id="nfaStatusFilterSelect" aria-label="Filter Note for Approval by Status" onchange="onNfaStatusChange(this.value)" style="padding:6px 10px;font-size:13px;border:1px solid #cbd5e1;border-radius:6px;min-width:160px;">
               <option value="">All Statuses</option>
@@ -6843,18 +6849,18 @@
         <div class="card" style="margin-bottom:20px;">
           <div class="card-header" style="flex-wrap:wrap;gap:12px;">
             <div>
-              <h2 class="card-title" style="color:var(--primary-blue);">Event Completion &amp; Operations Tracker</h2>
-              <div class="card-sub">Track concluded events, verify execution dates, and initiate revenue reminders</div>
+              <h2 class="card-title" style="color:var(--primary-blue);">Event Completion &amp; Activity Report Tracker</h2>
+              <div class="card-sub">Complete concluded events using the official CHRIST Activity Report template, upload annexures, and submit for authorized verification</div>
             </div>
             <div class="row" style="gap:10px;">
               <button class="primary" style="font-size:13px;font-weight:700;padding:8px 18px;" onclick="openCompleteEventModal()">
-                Mark Event as Completed
+                Open Event Completion Form
               </button>
             </div>
           </div>
 
           <div style="font-size:12.5px;color:var(--text-muted);margin-bottom:16px;">
-            Institutional regulations require prompt recording of event completion. Revenue reminders are automatically generated for revenue-generating events upon completion.
+            Events move to <strong>Completed</strong> only after the Faculty Coordinator submits the Activity Report with required annexures and an authorized authority verifies it. Statuses for NFA Approval, Poster Submission, Media &amp; IT Processing, Activity Report, Verification, and Event Completion are tracked independently.
           </div>
 
           <div class="table-wrap">
@@ -6864,12 +6870,12 @@
                   <th style="width:45px;">S.No</th>
                   <th>NFA Reference</th>
                   <th>Event Title</th>
-                  <th>Department</th>
+                  <th>Dept</th>
                   <th>Event Date</th>
-                  <th>Venue</th>
-                  <th>Revenue Enabled</th>
-                  <th>Status</th>
-                  <th>Conclusion Date</th>
+                  <th>Poster / Media &amp; IT</th>
+                  <th>Activity Report</th>
+                  <th>Verification</th>
+                  <th>Completion Status</th>
                   <th>Action</th>
                 </tr>
               </thead>
@@ -6877,21 +6883,56 @@
                 ${eligibleNfas.length === 0 ? '<tr><td colspan="10" class="muted" style="text-align:center;padding:24px;">No approved event proposals found.</td></tr>' : ''}
                 ${eligibleNfas.map((n, idx) => {
                   const isDone = n.event_completion_status === 'completed';
+                  const repStatus = n.activity_report_status || 'not_started';
+                  const verStatus = n.activity_report_verification_status || 'not_submitted';
+                  const canVerifyRole = ['hod', 'dean', 'associate_dean', 'deans_office', 'director', 'super_admin'].includes(USER.role);
+                  const isPendingVerify = repStatus === 'submitted' && verStatus === 'pending';
+
+                  let actionLabel = 'Mark Complete';
+                  let actionClass = 'primary';
+                  if (isDone || verStatus === 'verified') {
+                    actionLabel = 'View Report';
+                    actionClass = 'secondary';
+                  } else if (isPendingVerify && canVerifyRole) {
+                    actionLabel = 'Verify Report';
+                    actionClass = 'green';
+                  } else if (isPendingVerify) {
+                    actionLabel = 'View Submission';
+                    actionClass = 'secondary';
+                  } else if (repStatus === 'draft' || repStatus === 'returned') {
+                    actionLabel = repStatus === 'returned' ? 'Revise Report' : 'Continue Draft';
+                    actionClass = 'primary';
+                  }
+
+                  const compBadgeClass = isDone ? 'b-approved' : n.event_completion_status === 'pending_verification' ? 'b-submitted' : 'b-warning';
+                  const compLabel = isDone ? 'Completed' : n.event_completion_status === 'pending_verification' ? 'Pending Verification' : n.event_completion_status === 'in_progress' ? 'In Progress' : 'Scheduled';
+                  const repBadgeClass = repStatus === 'submitted' ? 'b-submitted' : repStatus === 'returned' ? 'b-rejected' : repStatus === 'draft' ? 'b-warning' : 'b-draft';
+                  const verBadgeClass = verStatus === 'verified' ? 'b-approved' : verStatus === 'returned' ? 'b-rejected' : verStatus === 'pending' ? 'b-warning' : 'b-draft';
+
                   return `
                     <tr>
                       <td>${idx + 1}</td>
                       <td><strong style="font-family:monospace;color:var(--primary);">${escapeHtml(n.ref_no)}</strong></td>
-                      <td>${escapeHtml(n.title)}</td>
-                      <td><span class="badge" style="background:#f1f5f9;color:#475569;">${escapeHtml(n.department_code || '—')}</span></td>
-                      <td>${escapeHtml(n.event_details?.event_date || '—')}</td>
-                      <td>${escapeHtml(n.event_details?.venue || 'Campus')}</td>
-                      <td><span class="badge ${n.will_generate_revenue ? 'b-approved' : 'b-draft'}">${n.will_generate_revenue ? 'YES' : 'NO'}</span></td>
-                      <td><span class="badge ${isDone ? 'b-approved' : 'b-warning'}">${isDone ? 'Completed' : 'Scheduled'}</span></td>
-                      <td>${escapeHtml(n.event_completion_date || '—')}</td>
                       <td>
-                        ${!isDone ? `
-                          <button class="primary" style="font-size:11px;padding:3px 8px;" onclick="openCompleteEventModal('${n.id}')">Mark Complete</button>
-                        ` : '<span class="muted" style="font-size:11px;">Concluded</span>'}
+                        <strong>${escapeHtml(n.title)}</strong>
+                        ${n.will_generate_revenue ? '<div style="margin-top:2px;"><span class="badge b-approved" style="font-size:10px;">Revenue Event</span></div>' : ''}
+                      </td>
+                      <td><span class="badge" style="background:#f1f5f9;color:#475569;">${escapeHtml(n.department_code || '—')}</span></td>
+                      <td style="white-space:nowrap;">${escapeHtml(n.event_details?.event_date || '—')}</td>
+                      <td>
+                        <div style="display:flex;flex-direction:column;gap:3px;">
+                          <span class="badge ${n.poster_status === 'submitted' ? 'b-approved' : n.poster_status === 'pending_upload' ? 'b-warning' : 'b-draft'}" style="font-size:10px;">Poster: ${escapeHtml((n.poster_status || 'not_required').replace(/_/g, ' '))}</span>
+                          <span class="badge ${n.media_it_status === 'processed' ? 'b-approved' : n.media_it_status === 'notified' || n.media_it_status === 'in_review' ? 'b-submitted' : 'b-draft'}" style="font-size:10px;">Media/IT: ${escapeHtml((n.media_it_status || 'not_sent').replace(/_/g, ' '))}</span>
+                        </div>
+                      </td>
+                      <td><span class="badge ${repBadgeClass}">${escapeHtml(repStatus.replace(/_/g, ' ').toUpperCase())}</span>${n.activity_report_version ? `<div class="muted" style="font-size:10.5px;">v${n.activity_report_version} (${n.annexures_count || 0} annex.)</div>` : ''}</td>
+                      <td><span class="badge ${verBadgeClass}">${escapeHtml(verStatus.replace(/_/g, ' ').toUpperCase())}</span></td>
+                      <td><span class="badge ${compBadgeClass}">${compLabel}</span>${n.event_completion_date ? `<div class="muted" style="font-size:10.5px;">${escapeHtml(n.event_completion_date)}</div>` : ''}</td>
+                      <td>
+                        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                          <button class="${actionClass}" style="font-size:11.5px;padding:4px 10px;" onclick="openCompleteEventModal('${n.id}')">${actionLabel}</button>
+                          ${n.activity_report_id ? `<button class="secondary" style="font-size:11px;padding:4px 8px;" onclick="downloadActivityReportPdf('${n.id}', false)">PDF</button>` : ''}
+                        </div>
                       </td>
                     </tr>
                   `;
@@ -7100,92 +7141,569 @@
       }
     }
 
+    // ---------------- EVENT COMPLETION & CHRIST ACTIVITY REPORT WORKSPACE (PHASES 6, 7, 8, 9) ----------------
+    let activeCompletionState = null;
+
+    const ANNEXURE_SPECS = [
+      { key: 'speaker_profile', label: '1. Speaker Profile', accept: '.pdf,.png,.jpg,.jpeg', help: 'Upload speaker biography / CV document (PDF or Image)' },
+      { key: 'geotagged_photo', label: '2. Photos of the Activity (Geotagged Photos — Max 2)', accept: '.jpg,.jpeg,.png', help: 'Original smartphone/camera JPG/PNG with GPS EXIF preserved (max 2 photos)' },
+      { key: 'event_poster', label: '3. Poster of the Activity', accept: '.pdf,.png,.jpg,.jpeg', help: 'Auto-linked from submitted Approved Event Poster, or upload/replace here' },
+      { key: 'attendance_list', label: '4. Attendance List of Participants', accept: '.pdf,.xlsx,.xls,.png,.jpg,.jpeg', help: 'Signed attendance sheet or participant roster (PDF, Excel, or Image)' },
+      { key: 'feedback_analysis', label: '5. Feedback Analysis', accept: '.pdf,.xlsx,.xls,.png,.jpg,.jpeg', help: 'Participant feedback summary / charts (PDF, Excel, or Image)' },
+      { key: 'impact_analysis', label: '6. Impact Analysis', accept: '.pdf,.xlsx,.xls,.png,.jpg,.jpeg', help: 'Outcome and SDG impact analysis document (PDF, Excel, or Image)' },
+      { key: 'supporting_document', label: '7. Supporting Documents, if available', accept: '.pdf,.png,.jpg,.jpeg,.xlsx,.xls', help: 'Newspaper articles, sample certificates, social media posts, or other evidence' },
+    ];
+
     async function openCompleteEventModal(preSelectedNfaId = null) {
       let eligible = [];
       try {
         eligible = await api('/revenue/eligible-nfas');
       } catch (e) {
-        return toast('Failed to load eligible events: ' + e.message);
+        return toast('Failed to load eligible approved events: ' + e.message);
       }
 
-      const pendingCompletion = eligible.filter(n => n.event_completion_status !== 'completed' || n.id === preSelectedNfaId);
-      if (pendingCompletion.length === 0) {
-        return toast('No approved Event NFAs pending completion.');
+      if (!eligible || eligible.length === 0) {
+        return toast('No approved Event NFAs available for Event Completion.');
       }
 
-      openModal(`
-        <button class="close-btn" type="button" onclick="closeModal()">✕</button>
-        <h2 style="color:var(--primary-blue);margin:0 0 4px;font-size:18px;">Mark Event as Completed</h2>
-        <div style="font-size:12.5px;color:var(--text-muted);margin-bottom:14px;">
-          Marking an approved event as completed records its operational conclusion and automatically triggers revenue submission notifications for revenue-generating events.
+      const targetId = preSelectedNfaId || eligible[0].id;
+      await loadEventCompletionWorkspace(targetId, eligible);
+    }
+
+    async function loadEventCompletionWorkspace(nfaId, eligibleList = null) {
+      let data;
+      try {
+        data = await api(`/activity-reports/nfa/${nfaId}`);
+      } catch (e) {
+        return toast(e.message || 'Failed to load Event Completion & Activity Report form.');
+      }
+      activeCompletionState = {
+        nfaId,
+        eligibleList: eligibleList || activeCompletionState?.eligibleList || [],
+        ...data,
+      };
+      renderEventCompletionWorkspaceModal();
+    }
+
+    function renderEventCompletionWorkspaceModal() {
+      const st = activeCompletionState;
+      if (!st || !st.report) return;
+      const r = st.report;
+      const nfa = st.nfa || {};
+      const perms = st.permissions || {};
+      const readOnly = !perms.can_edit;
+      const annexures = st.annexures || [];
+      const highlights = Array.isArray(r.highlights) && r.highlights.length >= 2 ? r.highlights : [r.highlights?.[0] || '', r.highlights?.[1] || ''];
+      const takeaways = Array.isArray(r.key_takeaways) && r.key_takeaways.length >= 2 ? r.key_takeaways : [r.key_takeaways?.[0] || '', r.key_takeaways?.[1] || ''];
+      const pTypes = Array.isArray(r.participant_types) ? r.participant_types : [];
+      const pCounts = r.participant_counts || {};
+      const sdgs = Array.isArray(r.sdg_alignments) ? r.sdg_alignments : [];
+      const speakers = Array.isArray(r.resource_persons) ? r.resource_persons : [];
+      const missingFields = Array.isArray(st.missing_nfa_fields) ? st.missing_nfa_fields : [];
+
+      const html = `
+        <div style="max-width:1020px;margin:0 auto;">
+          <button class="close-btn" type="button" onclick="closeModal()">✕</button>
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;margin-bottom:14px;padding-bottom:12px;border-bottom:2px solid var(--primary-blue);">
+            <div>
+              <div style="font-size:11px;font-weight:700;letter-spacing:0.6px;text-transform:uppercase;color:#64748b;">CHRIST (Deemed to be University), Bangalore · Official Event Completion &amp; Activity Report</div>
+              <h2 style="color:var(--primary-blue);margin:4px 0 4px;font-size:20px;">${escapeHtml(r.activity_title || nfa.title)}</h2>
+              <div style="font-size:12.5px;color:#475569;">
+                NFA Reference: <strong>${escapeHtml(r.nfa_ref_no)}</strong> · Version: <strong>v${r.version || 1}</strong>
+              </div>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+              <span class="badge ${r.submission_status === 'submitted' ? 'b-submitted' : r.submission_status === 'returned' ? 'b-rejected' : 'b-warning'}">Report: ${escapeHtml((r.submission_status || 'draft').toUpperCase())}</span>
+              <span class="badge ${r.verification_status === 'verified' ? 'b-approved' : r.verification_status === 'returned' ? 'b-rejected' : r.verification_status === 'pending' ? 'b-warning' : 'b-draft'}">Verification: ${escapeHtml((r.verification_status || 'not_submitted').replace(/_/g, ' ').toUpperCase())}</span>
+              <span class="badge ${nfa.event_completion_status === 'completed' ? 'b-approved' : 'b-warning'}">Event: ${escapeHtml((nfa.event_completion_status || 'scheduled').replace(/_/g, ' ').toUpperCase())}</span>
+            </div>
+          </div>
+
+          ${st.eligibleList && st.eligibleList.length > 1 ? `
+            <div style="margin-bottom:14px;background:#f8fafc;padding:10px 14px;border:1px solid #cbd5e1;border-radius:6px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+              <label for="arSwitchNfaSelect" style="font-size:12px;font-weight:700;color:#334155;margin:0;">Switch Approved Event NFA:</label>
+              <select id="arSwitchNfaSelect" style="flex:1;min-width:260px;margin:0;font-size:12.5px;" onchange="loadEventCompletionWorkspace(this.value)">
+                ${st.eligibleList.map(ev => `<option value="${ev.id}" ${ev.id === st.nfaId ? 'selected' : ''}>${escapeHtml(ev.ref_no)} — ${escapeHtml(ev.title)}</option>`).join('')}
+              </select>
+            </div>
+          ` : ''}
+
+          ${r.return_reason ? `
+            <div style="background:#fef2f2;border:1px solid #fecaca;border-left:4px solid #dc2626;border-radius:6px;padding:12px 14px;margin-bottom:14px;font-size:13px;color:#991b1b;">
+              <strong>Returned for Revision:</strong> ${escapeHtml(r.return_reason)}
+            </div>
+          ` : ''}
+
+          ${missingFields.length > 0 && !readOnly ? `
+            <div style="background:#fffbeb;border:1px solid #fde68a;border-left:4px solid #d97706;border-radius:6px;padding:10px 14px;margin-bottom:14px;font-size:12.5px;color:#92400e;">
+              <strong>Missing Approved NFA Details Detected:</strong> Please verify or supply: ${escapeHtml(missingFields.join(', '))}. Existing approved NFA values have been auto-populated below.
+            </div>
+          ` : ''}
+
+          <!-- SECTION 1: AUTO-POPULATED GENERAL INFORMATION (FROM APPROVED NFA) -->
+          <div class="card" style="padding:16px;margin-bottom:14px;background:#f8fafc;border:1px solid #cbd5e1;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+              <h3 style="margin:0;font-size:14px;color:var(--primary-blue);">1. General Information (Auto-Populated from Approved NFA)</h3>
+              <span class="badge" style="background:var(--light-blue);color:var(--primary-blue);font-size:10.5px;">Source: Approved NFA</span>
+            </div>
+            <div class="grid2" style="gap:10px;margin-bottom:10px;font-size:12.5px;">
+              <div><span class="muted">School:</span> <strong>${escapeHtml(r.school_name || '—')}</strong></div>
+              <div><span class="muted">Department / Centre / Office:</span> <strong>${escapeHtml(r.department_name || '—')}</strong></div>
+            </div>
+            <div class="grid3" style="gap:10px;margin-bottom:10px;">
+              <div>
+                <label class="field-label" for="arActivityType">Type of Activity *</label>
+                <input id="arActivityType" value="${escapeHtml(r.activity_type || '')}" placeholder="Workshop / Seminar / Conference / Training / Events" ${readOnly ? 'disabled' : ''} />
+              </div>
+              <div>
+                <label class="field-label" for="arEventDates">Date/s *</label>
+                <input id="arEventDates" value="${escapeHtml(r.event_dates || '')}" placeholder="YYYY-MM-DD" ${readOnly ? 'disabled' : ''} />
+              </div>
+              <div>
+                <label class="field-label" for="arEventTime">Time *</label>
+                <input id="arEventTime" value="${escapeHtml(r.event_time || '')}" placeholder="e.g. 10:00 AM – 01:00 PM" ${readOnly ? 'disabled' : ''} />
+              </div>
+            </div>
+            <div class="grid2" style="gap:10px;">
+              <div>
+                <label class="field-label" for="arVenue">Venue *</label>
+                <input id="arVenue" value="${escapeHtml(r.venue || '')}" placeholder="Auditorium / Seminar Hall" ${readOnly ? 'disabled' : ''} />
+              </div>
+              <div>
+                <label class="field-label" for="arCollaboration">Collaboration / Sponsor (if any)</label>
+                <input id="arCollaboration" value="${escapeHtml(r.collaboration_sponsor || '')}" placeholder="None or Collaborating Organization" ${readOnly ? 'disabled' : ''} />
+              </div>
+            </div>
+          </div>
+
+          <!-- SECTION 2: RESOURCE PERSON DETAILS (MULTIPLE SPEAKERS AUTO-POPULATED) -->
+          <div class="card" style="padding:16px;margin-bottom:14px;background:#ffffff;border:1px solid #cbd5e1;">
+            <h3 style="margin:0 0 10px;font-size:14px;color:var(--primary-blue);">2. Resource Person Details (${speakers.length} Speaker${speakers.length === 1 ? '' : 's'} — Auto-Populated)</h3>
+            ${speakers.length === 0 ? '<div class="muted" style="font-size:12.5px;">No resource person recorded on the approved NFA.</div>' : `
+              <div id="arSpeakersWrap" style="display:flex;flex-direction:column;gap:10px;">
+                ${speakers.map((sp, idx) => `
+                  <div class="ar-speaker-row" data-idx="${idx}" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;padding:12px;">
+                    <div style="font-size:12px;font-weight:700;color:var(--primary-blue);margin-bottom:8px;">Resource Person ${idx + 1}</div>
+                    <div class="grid2" style="gap:8px;">
+                      <div>
+                        <label class="field-label">Name</label>
+                        <input class="ar-sp-name" value="${escapeHtml(sp.name || '')}" ${readOnly ? 'disabled' : ''} />
+                      </div>
+                      <div>
+                        <label class="field-label">Title / Position</label>
+                        <input class="ar-sp-title" value="${escapeHtml(sp.title_position || '')}" ${readOnly ? 'disabled' : ''} />
+                      </div>
+                      <div>
+                        <label class="field-label">Organization</label>
+                        <input class="ar-sp-org" value="${escapeHtml(sp.organization || '')}" ${readOnly ? 'disabled' : ''} />
+                      </div>
+                      <div>
+                        <label class="field-label">Title of Presentation</label>
+                        <input class="ar-sp-pres" value="${escapeHtml(sp.presentation_title || '')}" placeholder="Enter presentation topic if missing from NFA" ${readOnly ? 'disabled' : ''} />
+                      </div>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            `}
+          </div>
+
+          <!-- SECTION 3: PARTICIPANT'S PROFILE -->
+          <div class="card" style="padding:16px;margin-bottom:14px;background:#ffffff;border:1px solid #cbd5e1;">
+            <h3 style="margin:0 0 10px;font-size:14px;color:var(--primary-blue);">3. Participant's Profile *</h3>
+            <div style="display:flex;gap:18px;flex-wrap:wrap;margin-bottom:12px;">
+              ${['Student', 'Faculty', 'Research Scholar'].map(pt => `
+                <label style="display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;cursor:pointer;">
+                  <input type="checkbox" class="ar-ptype" value="${pt}" ${pTypes.includes(pt) ? 'checked' : ''} ${readOnly ? 'disabled' : ''} />
+                  <span>${pt}</span>
+                </label>
+              `).join('')}
+            </div>
+            <div class="grid4" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;">
+              <div>
+                <label class="field-label" for="arCountStudent">Students Count</label>
+                <input id="arCountStudent" type="number" min="0" value="${pCounts.student ?? ''}" oninput="recalcActivityParticipants()" ${readOnly ? 'disabled' : ''} />
+              </div>
+              <div>
+                <label class="field-label" for="arCountFaculty">Faculty Count</label>
+                <input id="arCountFaculty" type="number" min="0" value="${pCounts.faculty ?? ''}" oninput="recalcActivityParticipants()" ${readOnly ? 'disabled' : ''} />
+              </div>
+              <div>
+                <label class="field-label" for="arCountScholar">Research Scholars Count</label>
+                <input id="arCountScholar" type="number" min="0" value="${pCounts.research_scholar ?? ''}" oninput="recalcActivityParticipants()" ${readOnly ? 'disabled' : ''} />
+              </div>
+              <div>
+                <label class="field-label" for="arTotalParticipants">Total No. of Participants *</label>
+                <input id="arTotalParticipants" type="number" min="1" value="${r.total_participants ?? ''}" style="font-weight:700;color:var(--primary-blue);" ${readOnly ? 'disabled' : ''} />
+              </div>
+            </div>
+          </div>
+
+          <!-- SECTION 4: SDG ALIGNMENT (AUTO-RETRIEVED FROM NFA + FACULTY IMPACT) -->
+          <div class="card" style="padding:16px;margin-bottom:14px;background:#ffffff;border:1px solid #cbd5e1;">
+            <h3 style="margin:0 0 10px;font-size:14px;color:var(--primary-blue);">4. SDG Alignment (Selected in Approved NFA — Enter Actual Impact)</h3>
+            ${sdgs.length === 0 ? '<div class="muted" style="font-size:12.5px;">No SDGs were recorded on the approved NFA.</div>' : `
+              <div id="arSdgWrap" style="display:flex;flex-direction:column;gap:10px;">
+                ${sdgs.map((s, idx) => `
+                  <div class="ar-sdg-row" data-idx="${idx}" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;padding:12px;">
+                    <div style="display:flex;gap:10px;align-items:center;margin-bottom:6px;flex-wrap:wrap;">
+                      <span class="badge" style="background:var(--light-blue);color:var(--primary-blue);font-weight:700;">${escapeHtml(s.goal_number)}</span>
+                      <strong style="font-size:13px;color:#0f172a;">${escapeHtml(s.description || 'Sustainable Development Goal')}</strong>
+                      <input type="hidden" class="ar-sdg-num" value="${escapeHtml(s.goal_number)}" />
+                      <input type="hidden" class="ar-sdg-desc" value="${escapeHtml(s.description || '')}" />
+                    </div>
+                    <label class="field-label">Actual Impact Achieved *</label>
+                    <textarea class="ar-sdg-impact" rows="2" placeholder="Describe the measurable institutional/student impact aligned with ${escapeHtml(s.goal_number)}..." ${readOnly ? 'disabled' : ''}>${escapeHtml(s.impact || '')}</textarea>
+                  </div>
+                `).join('')}
+              </div>
+            `}
+          </div>
+
+          <!-- SECTION 5: SYNOPSIS OF THE ACTIVITY (DESCRIPTION) -->
+          <div class="card" style="padding:16px;margin-bottom:14px;background:#ffffff;border:1px solid #cbd5e1;">
+            <h3 style="margin:0 0 10px;font-size:14px;color:var(--primary-blue);">5. Synopsis of the Activity (Description)</h3>
+            <div style="margin-bottom:12px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                <label class="field-label" style="margin:0;">Highlights of the Activity (Minimum 2 entries required) *</label>
+                ${!readOnly ? '<button type="button" class="secondary" style="font-size:11.5px;padding:3px 10px;" onclick="addArListInput(\'arHighlightsList\', \'Highlight\')">+ Add Highlight</button>' : ''}
+              </div>
+              <div id="arHighlightsList" style="display:flex;flex-direction:column;gap:6px;">
+                ${highlights.map((h, i) => `<input class="ar-highlight-item" value="${escapeHtml(h)}" placeholder="Highlight ${i + 1}" ${readOnly ? 'disabled' : ''} />`).join('')}
+              </div>
+            </div>
+
+            <div style="margin-bottom:12px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                <label class="field-label" style="margin:0;">Key Takeaways (Minimum 2 entries required) *</label>
+                ${!readOnly ? '<button type="button" class="secondary" style="font-size:11.5px;padding:3px 10px;" onclick="addArListInput(\'arTakeawaysList\', \'Key Takeaway\')">+ Add Takeaway</button>' : ''}
+              </div>
+              <div id="arTakeawaysList" style="display:flex;flex-direction:column;gap:6px;">
+                ${takeaways.map((k, i) => `<input class="ar-takeaway-item" value="${escapeHtml(k)}" placeholder="Key Takeaway ${i + 1}" ${readOnly ? 'disabled' : ''} />`).join('')}
+              </div>
+            </div>
+
+            <div style="margin-bottom:12px;">
+              <label class="field-label" for="arSummary">Summary of the Activity *</label>
+              <textarea id="arSummary" rows="4" placeholder="Provide a comprehensive narrative summary of the session execution, discussions, and outcomes..." ${readOnly ? 'disabled' : ''}>${escapeHtml(r.activity_summary || '')}</textarea>
+            </div>
+
+            <div>
+              <label class="field-label" for="arFollowUp">Follow-up plan, if any</label>
+              <textarea id="arFollowUp" rows="2" placeholder="Next workshops, student projects, industry collaboration, or research initiatives..." ${readOnly ? 'disabled' : ''}>${escapeHtml(r.follow_up_plan || '')}</textarea>
+            </div>
+          </div>
+
+          <!-- SECTION 6: REPORT PREPARED BY -->
+          <div class="card" style="padding:16px;margin-bottom:14px;background:#ffffff;border:1px solid #cbd5e1;">
+            <h3 style="margin:0 0 10px;font-size:14px;color:var(--primary-blue);">6. Report Prepared By</h3>
+            <div class="grid2" style="gap:10px;">
+              <div>
+                <label class="field-label" for="arRapName">Name of the Rapporteur *</label>
+                <input id="arRapName" value="${escapeHtml(r.rapporteur_name || '')}" ${readOnly ? 'disabled' : ''} />
+              </div>
+              <div>
+                <label class="field-label" for="arRapEmail">Official Email Address *</label>
+                <input id="arRapEmail" type="email" value="${escapeHtml(r.rapporteur_email || '')}" ${readOnly ? 'disabled' : ''} />
+              </div>
+              <div>
+                <label class="field-label" for="arRapContact">Contact Number *</label>
+                <input id="arRapContact" value="${escapeHtml(r.rapporteur_contact || '')}" placeholder="e.g. +91 9876543210" ${readOnly ? 'disabled' : ''} />
+              </div>
+              <div>
+                <label class="field-label" for="arCompletionDate">Actual Event Conclusion Date *</label>
+                <input id="arCompletionDate" type="date" value="${escapeHtml(r.actual_completion_date || new Date().toISOString().slice(0, 10))}" ${readOnly ? 'disabled' : ''} />
+              </div>
+            </div>
+          </div>
+
+          <!-- SECTION 7: ANNEXURE UPLOADS (ALL 7 INSTITUTIONAL CATEGORIES + GPS EXIF VALIDATION) -->
+          <div class="card" style="padding:16px;margin-bottom:16px;background:#f8fafc;border:1px solid #cbd5e1;">
+            <h3 style="margin:0 0 4px;font-size:14px;color:var(--primary-blue);">7. Annexures (CHRIST Institutional Template)</h3>
+            <div style="font-size:12px;color:#475569;margin-bottom:12px;">
+              Upload separate annexure files below. Original image metadata is strictly preserved during upload; GPS EXIF coordinates are inspected automatically without fabricating missing geolocation.
+            </div>
+            <div style="display:flex;flex-direction:column;gap:10px;">
+              ${ANNEXURE_SPECS.map(spec => {
+                const items = annexures.filter(a => a.category === spec.key);
+                const isPhotoLimitReached = spec.key === 'geotagged_photo' && items.length >= 2;
+                return `
+                  <div style="background:#ffffff;border:1px solid #e2e8f0;border-radius:6px;padding:12px;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:6px;">
+                      <div>
+                        <strong style="font-size:13px;color:#0f172a;">${escapeHtml(spec.label)}</strong>
+                        <div style="font-size:11.5px;color:#64748b;">${escapeHtml(spec.help)}</div>
+                      </div>
+                      ${!readOnly && !isPhotoLimitReached ? `
+                        <div style="display:flex;gap:6px;align-items:center;">
+                          <input type="file" id="annexInput_${spec.key}" accept="${spec.accept}" style="display:none;" onchange="uploadActivityAnnexure('${spec.key}', this.files[0])" />
+                          <button type="button" class="secondary" style="font-size:11.5px;padding:5px 11px;" onclick="document.getElementById('annexInput_${spec.key}').click()">+ Upload File</button>
+                        </div>
+                      ` : isPhotoLimitReached ? `<span class="badge b-approved" style="font-size:10.5px;">2 / 2 Photos Uploaded</span>` : ''}
+                    </div>
+                    ${items.length === 0 ? `<div class="muted" style="font-size:11.5px;">No file uploaded yet.</div>` : `
+                      <div style="display:flex;flex-direction:column;gap:6px;margin-top:6px;">
+                        ${items.map(it => {
+                          let gpsBadge = '';
+                          if (spec.key === 'geotagged_photo') {
+                            if (it.has_gps && it.gps_latitude !== null && it.gps_longitude !== null) {
+                              gpsBadge = `<span class="badge b-approved" style="font-size:10.5px;">GPS Verified: ${Number(it.gps_latitude).toFixed(5)}, ${Number(it.gps_longitude).toFixed(5)}</span>`;
+                            } else {
+                              gpsBadge = `<span class="badge b-warning" style="font-size:10.5px;">GPS Metadata Missing (Not Geotagged)</span>`;
+                            }
+                          }
+                          return `
+                            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:4px;flex-wrap:wrap;">
+                              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;">
+                                <strong>${escapeHtml(it.original_filename)}</strong>
+                                <span class="muted">(${((it.file_size || 0) / 1024).toFixed(1)} KB)</span>
+                                ${gpsBadge}
+                              </div>
+                              <div style="display:flex;gap:6px;">
+                                ${it.id !== 'auto_poster_preview' ? `
+                                  <button type="button" class="secondary" style="font-size:11px;padding:3px 8px;" onclick="openAuthorizedFile('/api/activity-reports/nfa/${st.nfaId}/annexures/${it.id}/file', '${escapeHtml(it.original_filename)}')">View</button>
+                                  ${!readOnly ? `
+                                    <button type="button" class="danger" style="font-size:11px;padding:3px 8px;" onclick="deleteActivityAnnexure('${it.id}')">Remove</button>
+                                  ` : ''}
+                                ` : `
+                                  <button type="button" class="secondary" style="font-size:11px;padding:3px 8px;" onclick="openAuthorizedFile('/api/nfas/${st.nfaId}/poster', '${escapeHtml(it.original_filename)}')">View Poster</button>
+                                `}
+                              </div>
+                            </div>
+                          `;
+                        }).join('')}
+                      </div>
+                    `}
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <!-- VERIFICATION / ACTION BAR -->
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;padding-top:12px;border-top:1px solid #e2e8f0;">
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="secondary" onclick="closeModal()">Close</button>
+              <button type="button" class="secondary" onclick="previewActivityReportPdf('${st.nfaId}')">Preview Activity Report PDF</button>
+              <button type="button" class="secondary" onclick="downloadActivityReportPdf('${st.nfaId}', false)">Download PDF</button>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              ${perms.can_edit ? `
+                <button type="button" class="secondary" id="arBtnSaveDraft" onclick="saveActivityReportDraft(false)">Save Draft</button>
+              ` : ''}
+              ${perms.can_submit ? `
+                <button type="button" class="primary" id="arBtnSubmit" onclick="saveActivityReportDraft(true)">Submit for Verification</button>
+              ` : ''}
+              ${perms.can_verify ? `
+                <button type="button" class="danger" onclick="verifyActivityReport('${st.nfaId}', 'return')">Return for Revision</button>
+                <button type="button" class="green" onclick="verifyActivityReport('${st.nfaId}', 'verify')">Verify &amp; Mark Event Completed</button>
+              ` : ''}
+            </div>
+          </div>
         </div>
-        <form id="completeEventForm" onsubmit="event.preventDefault(); submitCompleteEvent();">
-          <div style="margin-bottom:12px;">
-            <label class="field-label" for="completeModalNfa" style="font-size:11.5px;">Select Event Note for Approval *</label>
-    <select name="completeModalNfa" id="completeModalNfa" required style="font-size:12.5px;">
-              <option value="">— Select Event NFA —</option>
-              ${pendingCompletion.map(n => `<option value="${n.id}" ${n.id === preSelectedNfaId ? 'selected' : ''}>${escapeHtml(n.ref_no)} — ${escapeHtml(n.title)} ${n.will_generate_revenue ? '(Revenue Enabled)' : ''}</option>`).join('')}
-            </select>
-          </div>
-          <div style="margin-bottom:12px;">
-            <label class="field-label" for="completeModalDate" style="font-size:11.5px;">Event Conclusion Date *</label>
-    <input name="completeModalDate" id="completeModalDate" type="date" value="${new Date().toISOString().split('T')[0]}" required />
-          </div>
-          <div style="margin-bottom:16px;">
-            <label class="field-label" for="completeModalRemarks" style="font-size:11.5px;">Completion Summary / Remarks</label>
-    <textarea name="completeModalRemarks" id="completeModalRemarks" rows="2" placeholder="e.g. Conducted successfully with 120 attendees across 2 sessions."></textarea>
-          </div>
-          <div class="row" style="justify-content:flex-end;gap:10px;">
-            <button type="button" class="secondary" onclick="closeModal()">Cancel</button>
-            <button type="submit" class="primary" id="completeModalBtn">Confirm Event Completion</button>
-          </div>
-        </form>
-      `);
+      `;
+
+      openModal(html);
+      const modalBox = document.querySelector('#modal .modal-content, #modal .modal');
+      if (modalBox) {
+        modalBox.style.maxWidth = '1060px';
+        modalBox.style.width = '95%';
+      }
+    }
+
+    function addArListInput(containerId, placeholderPrefix) {
+      const wrap = document.getElementById(containerId);
+      if (!wrap) return;
+      const idx = wrap.children.length + 1;
+      const inp = document.createElement('input');
+      inp.className = containerId === 'arHighlightsList' ? 'ar-highlight-item' : 'ar-takeaway-item';
+      inp.placeholder = placeholderPrefix + ' ' + idx;
+      wrap.appendChild(inp);
+    }
+
+    function recalcActivityParticipants() {
+      const s = parseInt(document.getElementById('arCountStudent')?.value || '0', 10) || 0;
+      const f = parseInt(document.getElementById('arCountFaculty')?.value || '0', 10) || 0;
+      const r = parseInt(document.getElementById('arCountScholar')?.value || '0', 10) || 0;
+      const sum = s + f + r;
+      if (sum > 0) {
+        const tot = document.getElementById('arTotalParticipants');
+        if (tot) tot.value = sum;
+      }
+    }
+
+    function collectActivityReportFormPayload() {
+      const pTypes = [...document.querySelectorAll('.ar-ptype:checked')].map(el => el.value);
+      const speakers = [...document.querySelectorAll('#arSpeakersWrap .ar-speaker-row')].map((row, idx) => {
+        const existingSp = activeCompletionState?.report?.resource_persons?.[idx] || {};
+        return {
+          id: existingSp.id,
+          name: row.querySelector('.ar-sp-name')?.value?.trim() || '',
+          title_position: row.querySelector('.ar-sp-title')?.value?.trim() || '',
+          organization: row.querySelector('.ar-sp-org')?.value?.trim() || '',
+          presentation_title: row.querySelector('.ar-sp-pres')?.value?.trim() || '',
+          profile_bio: existingSp.profile_bio || '',
+          email: existingSp.email || '',
+          contact_no: existingSp.contact_no || '',
+        };
+      });
+      const sdgs = [...document.querySelectorAll('#arSdgWrap .ar-sdg-row')].map(row => ({
+        goal_number: row.querySelector('.ar-sdg-num')?.value || '',
+        description: row.querySelector('.ar-sdg-desc')?.value || '',
+        impact: row.querySelector('.ar-sdg-impact')?.value?.trim() || '',
+      }));
+      const highlights = [...document.querySelectorAll('.ar-highlight-item')].map(el => el.value.trim());
+      const key_takeaways = [...document.querySelectorAll('.ar-takeaway-item')].map(el => el.value.trim());
+
+      return {
+        activity_type: document.getElementById('arActivityType')?.value?.trim() || '',
+        event_dates: document.getElementById('arEventDates')?.value?.trim() || '',
+        event_time: document.getElementById('arEventTime')?.value?.trim() || '',
+        venue: document.getElementById('arVenue')?.value?.trim() || '',
+        collaboration_sponsor: document.getElementById('arCollaboration')?.value?.trim() || '',
+        resource_persons: speakers,
+        participant_types: pTypes,
+        participant_counts: {
+          student: document.getElementById('arCountStudent')?.value !== '' ? Number(document.getElementById('arCountStudent').value) : undefined,
+          faculty: document.getElementById('arCountFaculty')?.value !== '' ? Number(document.getElementById('arCountFaculty').value) : undefined,
+          research_scholar: document.getElementById('arCountScholar')?.value !== '' ? Number(document.getElementById('arCountScholar').value) : undefined,
+        },
+        total_participants: document.getElementById('arTotalParticipants')?.value ? Number(document.getElementById('arTotalParticipants').value) : null,
+        sdg_alignments: sdgs,
+        highlights,
+        key_takeaways,
+        activity_summary: document.getElementById('arSummary')?.value?.trim() || '',
+        follow_up_plan: document.getElementById('arFollowUp')?.value?.trim() || '',
+        rapporteur_name: document.getElementById('arRapName')?.value?.trim() || '',
+        rapporteur_email: document.getElementById('arRapEmail')?.value?.trim() || '',
+        rapporteur_contact: document.getElementById('arRapContact')?.value?.trim() || '',
+        actual_completion_date: document.getElementById('arCompletionDate')?.value || '',
+      };
+    }
+
+    async function saveActivityReportDraft(andSubmit = false) {
+      if (!activeCompletionState) return;
+      const nfaId = activeCompletionState.nfaId;
+      const payload = collectActivityReportFormPayload();
+      try {
+        await api(`/activity-reports/nfa/${nfaId}`, { method: 'PUT', body: payload });
+        if (andSubmit) {
+          const res = await api(`/activity-reports/nfa/${nfaId}/submit`, { method: 'POST' });
+          toast(res.message || 'Activity Report submitted for verification.');
+        } else {
+          toast('Activity Report draft saved.');
+        }
+        await loadEventCompletionWorkspace(nfaId);
+        if (currentTab === 'invoices') showTab('invoices');
+      } catch (e) {
+        toast(e.message);
+      }
+    }
+
+    async function uploadActivityAnnexure(category, file) {
+      if (!file || !activeCompletionState) return;
+      if (file.size > 10 * 1024 * 1024) return toast('File size exceeds the 10 MB limit.');
+      const nfaId = activeCompletionState.nfaId;
+      // Persist current unsaved draft edits before uploading
+      try {
+        if (activeCompletionState.permissions?.can_edit) {
+          await api(`/activity-reports/nfa/${nfaId}`, { method: 'PUT', body: collectActivityReportFormPayload() });
+        }
+      } catch (e) { }
+
+      const fd = new FormData();
+      fd.append('category', category);
+      fd.append('file', file);
+      try {
+        const res = await fetch(`${API}/activity-reports/nfa/${nfaId}/annexures`, {
+          method: 'POST',
+          headers: { Authorization: 'Bearer ' + TOKEN },
+          body: fd
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'Annexure upload failed');
+        if (data.gps_warning) {
+          toast(data.gps_warning);
+        } else {
+          toast('Annexure uploaded successfully.');
+        }
+        await loadEventCompletionWorkspace(nfaId);
+      } catch (e) { toast(e.message); }
+    }
+
+    async function deleteActivityAnnexure(annexureId) {
+      if (!activeCompletionState) return;
+      if (!confirm('Remove this annexure file?')) return;
+      try {
+        await api(`/activity-reports/nfa/${activeCompletionState.nfaId}/annexures/${annexureId}`, { method: 'DELETE' });
+        toast('Annexure removed.');
+        await loadEventCompletionWorkspace(activeCompletionState.nfaId);
+      } catch (e) { toast(e.message); }
+    }
+
+    async function verifyActivityReport(nfaId, decision) {
+      const remarks = prompt(
+        decision === 'verify'
+          ? 'Enter verification remarks (optional):'
+          : 'Enter correction instructions for the Faculty Coordinator (required):',
+        decision === 'verify' ? 'Verified and approved for institutional records' : ''
+      );
+      if (remarks === null) return;
+      if (decision === 'return' && !remarks.trim()) return toast('Correction instructions are required when returning a report.');
+      try {
+        const res = await api(`/activity-reports/nfa/${nfaId}/verify`, {
+          method: 'POST',
+          body: { decision, remarks: remarks.trim() }
+        });
+        toast(res.message || 'Activity Report status updated.');
+        closeModal();
+        if (currentTab === 'invoices') showTab('invoices');
+        else if (currentTab === 'excel') showTab('excel');
+      } catch (e) { toast(e.message); }
+    }
+
+    async function previewActivityReportPdf(nfaId) {
+      try {
+        // If editing in modal, save draft first so preview reflects latest entries
+        if (activeCompletionState && activeCompletionState.nfaId === nfaId && activeCompletionState.permissions?.can_edit) {
+          await api(`/activity-reports/nfa/${nfaId}`, { method: 'PUT', body: collectActivityReportFormPayload() }).catch(() => {});
+        }
+        const res = await fetch(`${API}/activity-reports/nfa/${nfaId}/pdf?inline=1`, {
+          headers: { Authorization: 'Bearer ' + TOKEN }
+        });
+        if (!res.ok) throw new Error('Failed to generate Activity Report PDF preview');
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        window.open(url, '_blank');
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+      } catch (e) { toast(e.message); }
+    }
+
+    async function downloadActivityReportPdf(nfaId, inline = false) {
+      try {
+        const res = await fetch(`${API}/activity-reports/nfa/${nfaId}/pdf${inline ? '?inline=1' : ''}`, {
+          headers: { Authorization: 'Bearer ' + TOKEN }
+        });
+        if (!res.ok) throw new Error('Failed to download Activity Report PDF');
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        if (inline) {
+          window.open(url, '_blank');
+        } else {
+          const link = document.createElement('a');
+          link.href = url;
+          const disp = res.headers.get('Content-Disposition') || '';
+          link.download = disp.match(/filename="?([^";]+)"?/i)?.[1] || `Activity_Report_${nfaId}.pdf`;
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+        }
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+      } catch (e) { toast(e.message); }
     }
 
     function closeCompleteEventModal() {
       closeModal();
-    }
-
-    async function submitCompleteEvent() {
-      const btn = document.getElementById('completeModalBtn');
-      if (btn) {
-        btn.disabled = true;
-        btn.textContent = 'Updating...';
-      }
-
-      const nfaId = document.getElementById('completeModalNfa')?.value;
-      const date = document.getElementById('completeModalDate')?.value;
-      const remarks = document.getElementById('completeModalRemarks')?.value?.trim();
-
-      if (!nfaId || !date) {
-        if (btn) { btn.disabled = false; btn.textContent = 'Confirm Event Completion'; }
-        return toast('Please select an Event NFA and specify the conclusion date.');
-      }
-
-      try {
-        const res = await api(`/revenue/nfas/${nfaId}/complete-event`, {
-          method: 'POST',
-          body: { completion_date: date, completion_remarks: remarks },
-        });
-
-        if (res.reminder_sent) {
-          toast('Event marked as completed! Revenue submission reminder dispatched to proposer.');
-        } else {
-          toast('Event marked as completed successfully.');
-        }
-
-        closeModal();
-        if (currentTab === 'invoices') showTab('invoices');
-        else if (currentTab === 'nfas') showTab('nfas');
-      } catch (err) {
-        toast(err.message);
-      } finally {
-        if (btn) {
-          btn.disabled = false;
-          btn.textContent = 'Confirm Event Completion';
-        }
-      }
     }
 
     async function verifyRevenueEntry(id, status) {
@@ -8703,17 +9221,96 @@
       <div class="card" style="padding:16px;margin:16px 0;background:#f8fafc;border:1px solid #cbd5e1;border-radius:6px;">
         <h4 style="margin:0 0 10px;color:#1e40af;font-size:14px;">Event &amp; Resource Person Details</h4>
         <div class="grid2" style="gap:12px;font-size:13.5px;">
-          <div><span class="muted">Resource Person:</span> <strong>${escapeHtml(n.event_details?.resource_person_name || '—')}</strong></div>
+          <div><span class="muted">Type of Activity:</span> <strong>${escapeHtml(n.event_details?.activity_type || '—')}</strong></div>
+          <div><span class="muted">Event Date/s:</span> <strong>${escapeHtml(n.event_details?.event_date || '—')}${n.event_details?.event_end_date && n.event_details.event_end_date !== n.event_details.event_date ? ' to ' + escapeHtml(n.event_details.event_end_date) : ''}</strong></div>
+          <div><span class="muted">Event Time:</span> <strong>${escapeHtml(n.event_details?.event_time || '—')}</strong></div>
+          <div><span class="muted">Venue:</span> <strong>${escapeHtml(n.event_details?.venue || '—')}</strong></div>
+          <div><span class="muted">Collaboration / Sponsor:</span> <strong>${escapeHtml(n.event_details?.collaboration_sponsor || 'None')}</strong></div>
+          <div><span class="muted">Primary Resource Person:</span> <strong>${escapeHtml(n.event_details?.resource_person_name || '—')}</strong></div>
           <div><span class="muted">Designation:</span> <strong>${escapeHtml(n.event_details?.designation || '—')}</strong></div>
           <div><span class="muted">Organization:</span> <strong>${escapeHtml(n.event_details?.organization || '—')}</strong></div>
-          <div><span class="muted">Event Date:</span> <strong>${escapeHtml(n.event_details?.event_date || '—')}</strong></div>
-          <div><span class="muted">Venue:</span> <strong>${escapeHtml(n.event_details?.venue || '—')}</strong></div>
           <div><span class="muted">Revenue-Generating Event:</span> <span class="badge ${n.will_generate_revenue ? 'b-approved' : 'b-draft'}" style="font-weight:700;">${n.will_generate_revenue ? 'YES' : 'NO'}</span></div>
-          <div><span class="muted">Event Operations Status:</span> <span class="badge ${n.event_completion_status === 'completed' ? 'b-approved' : 'b-warning'}">${escapeHtml(n.event_completion_status === 'completed' ? 'Completed' : (n.event_completion_status || 'Scheduled'))}</span></div>
+          <div><span class="muted">Event Operations Status:</span> <span class="badge ${n.event_completion_status === 'completed' ? 'b-approved' : 'b-warning'}">${escapeHtml((n.event_completion_status || 'scheduled').replace(/_/g, ' ').toUpperCase())}</span></div>
           ${n.event_completion_remarks ? `<div style="grid-column:1/-1"><span class="muted">Completion Remarks:</span> ${escapeHtml(n.event_completion_remarks)}</div>` : ''}
           ${n.event_details?.additional_info ? `<div style="grid-column:1/-1"><span class="muted">Additional Info:</span> ${escapeHtml(n.event_details.additional_info)}</div>` : ''}
         </div>
+        ${Array.isArray(n.supporting_documents) && n.supporting_documents.length > 0 ? `
+          <div style="margin-top:12px;padding-top:10px;border-top:1px solid #e2e8f0;">
+            <div style="font-size:12.5px;font-weight:700;color:var(--primary-blue);margin-bottom:6px;">Supporting Documents (${n.supporting_documents.length})</div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;">
+              ${n.supporting_documents.map(sd => `
+                <button type="button" class="secondary" style="font-size:12px;padding:4px 10px;" onclick="openAuthorizedFile('/api/nfas/${n.id}/attachments/supporting/${sd.id || sd.file_id}', '${escapeHtml(sd.original_filename || 'document')}')">
+                  ${escapeHtml((sd.doc_type || 'Doc').toUpperCase())}: ${escapeHtml(sd.original_filename)}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        ` : ''}
       </div>
+
+      ${n.status === 'approved' ? (() => {
+        const posterPending = n.poster_status === 'pending_upload';
+        const posterSubmitted = n.poster_status === 'submitted';
+        const canUploadPoster = isOwner || ['super_admin', 'hod', 'deans_office'].includes(USER.role);
+        const canProcessMedia = ['it_admin', 'super_admin', 'director', 'deans_office'].includes(USER.role);
+        const latestMediaNotif = Array.isArray(n.media_it_notifications) && n.media_it_notifications.length > 0 ? n.media_it_notifications[0] : null;
+        return `
+        <div class="card" style="padding:16px;margin:16px 0;background:${posterPending ? '#fffbeb' : '#f8fafc'};border:1.5px solid ${posterPending ? '#f59e0b' : '#cbd5e1'};border-radius:6px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+            <h4 style="margin:0;color:var(--primary-blue);font-size:14px;font-weight:700;">Approved Event Poster &amp; Media / IT Publicity Processing</h4>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <span class="badge ${posterSubmitted ? 'b-approved' : posterPending ? 'b-warning' : 'b-draft'}">Poster: ${posterSubmitted ? 'SUBMITTED' : posterPending ? 'UPLOAD REQUIRED' : 'NOT REQUIRED'}</span>
+              <span class="badge ${n.media_it_status === 'processed' ? 'b-approved' : n.media_it_status === 'notified' || n.media_it_status === 'in_review' ? 'b-submitted' : 'b-draft'}">Media &amp; IT: ${escapeHtml((n.media_it_status || 'not_sent').replace(/_/g, ' ').toUpperCase())}</span>
+            </div>
+          </div>
+          ${posterPending ? `
+            <div style="font-size:13px;color:#92400e;margin-bottom:12px;line-height:1.5;">
+              <strong>Action Required:</strong> Upload and submit the Approved Event Poster to unlock the Approved NFA PDF download and automatically notify Media &amp; IT Support for publicity across <strong>ESPRO</strong>, <strong>Campus Digital Displays</strong>, and the <strong>Official CHRIST University Website</strong>.
+            </div>
+          ` : ''}
+          ${posterSubmitted && n.poster_attachment ? `
+            <div style="background:#ffffff;border:1px solid #e2e8f0;border-radius:6px;padding:12px;margin-bottom:10px;font-size:12.5px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+                <div>
+                  <strong>Poster File:</strong> ${escapeHtml(n.poster_attachment.original_filename)} (v${n.poster_attachment.version || 1})
+                  <div class="muted" style="font-size:11.5px;">Submitted on ${n.poster_submitted_at ? new Date(n.poster_submitted_at).toLocaleString() : '—'}</div>
+                </div>
+                <button type="button" class="secondary" style="font-size:12px;padding:5px 12px;" onclick="openAuthorizedFile('/api/nfas/${n.id}/poster', '${escapeHtml(n.poster_attachment.original_filename)}')">View Approved Poster</button>
+              </div>
+              ${latestMediaNotif ? `
+                <div style="margin-top:8px;padding-top:8px;border-top:1px dashed #e2e8f0;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+                  <div>
+                    <strong>Media &amp; IT Email Status:</strong>
+                    <span class="badge ${latestMediaNotif.delivery_status === 'failed' ? 'b-rejected' : 'b-approved'}" style="margin-left:4px;">${escapeHtml(String(latestMediaNotif.delivery_status).replace(/_/g, ' ').toUpperCase())}</span>
+                    <span class="muted" style="margin-left:6px;">To: ${escapeHtml(latestMediaNotif.recipient_group)} (Retries: ${latestMediaNotif.retry_count || 0})</span>
+                    ${latestMediaNotif.failure_reason ? `<div style="color:var(--danger);font-size:11.5px;margin-top:2px;">Failure: ${escapeHtml(latestMediaNotif.failure_reason)}</div>` : ''}
+                  </div>
+                  ${latestMediaNotif.delivery_status === 'failed' && ['super_admin', 'it_admin'].includes(USER.role) ? `
+                    <button type="button" class="secondary" style="font-size:11.5px;padding:4px 10px;" onclick="retryMediaItEmail('${n.id}')">Retry Email</button>
+                  ` : ''}
+                </div>
+              ` : ''}
+              ${n.media_it_processed_at ? `
+                <div style="margin-top:6px;font-size:12px;color:#166534;">
+                  Processed by <strong>${escapeHtml(n.media_it_processed_by_name || 'Media & IT')}</strong> on ${new Date(n.media_it_processed_at).toLocaleString()}${n.media_it_remarks ? ' — ' + escapeHtml(n.media_it_remarks) : ''}
+                </div>
+              ` : ''}
+            </div>
+          ` : ''}
+          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+            ${canUploadPoster ? `
+              <input type="file" id="nfaPosterFileInput_${n.id}" accept=".pdf,.png,.jpg,.jpeg" style="font-size:12px;max-width:260px;" />
+              <button type="button" class="primary" style="font-size:12.5px;padding:7px 14px;" onclick="uploadApprovedEventPoster('${n.id}')">
+                ${posterSubmitted ? 'Upload Revised Poster' : 'Upload &amp; Submit Approved Poster'}
+              </button>
+            ` : ''}
+            ${posterSubmitted && canProcessMedia && n.media_it_status !== 'processed' ? `
+              <button type="button" class="secondary" style="font-size:12px;padding:6px 12px;" onclick="markMediaItStatus('${n.id}', 'in_review')">Mark In Review</button>
+              <button type="button" class="green" style="font-size:12px;padding:6px 12px;" onclick="markMediaItStatus('${n.id}', 'processed')">Mark Poster Processed</button>
+            ` : ''}
+          </div>
+        </div>`;
+      })() : ''}
     `}
 
     ${(n.nfa_type === 'event' && bankDetailsList && bankDetailsList.length > 0) ? `
@@ -8749,9 +9346,11 @@
                   ${trkBadge}
                 </div>
                 <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                  ${isFinanceOrAdmin && bd.can_reveal ? `
+                    <button class="secondary" style="font-size:11.5px;padding:3px 8px;" onclick="revealBankDetail('${n.id}', '${bd.id}')">Reveal Account</button>
+                  ` : ''}
                   ${isFinanceOrAdmin ? `
-                    <button class="secondary" style="font-size:11.5px;padding:3px 8px;" onclick="revealBankDetail('${n.id}', '${bd.id}')">👁️ Reveal Account</button>
-                    <button class="secondary" style="font-size:11.5px;padding:3px 8px;" onclick="openUpdateRpPaymentModal('${n.id}', '${bd.id}', '${escapeHtml(bd.resource_person_name)}', ${bd.honorarium_amount || 0}, '${bd.tracking_status || 'details_submitted'}', ${bd.deductions || 0}, '${escapeHtml(bd.payment_ref_utr || '')}', '${escapeHtml(bd.payment_date || '')}', '${escapeHtml(bd.payment_remarks || '')}')">💳 Payment Tracking</button>
+                    <button class="secondary" style="font-size:11.5px;padding:3px 8px;" onclick="openUpdateRpPaymentModal('${n.id}', '${bd.id}', '${escapeHtml(bd.resource_person_name)}', ${bd.honorarium_amount || 0}, '${bd.tracking_status || 'details_submitted'}', ${bd.deductions || 0}, '${escapeHtml(bd.payment_ref_utr || '')}', '${escapeHtml(bd.payment_date || '')}', '${escapeHtml(bd.payment_remarks || '')}')">Payment Tracking</button>
                   ` : ''}
                 </div>
               </div>
@@ -8762,21 +9361,26 @@
                 <div><span class="muted">Organization:</span> <strong>${escapeHtml(bd.organization || '—')}</strong></div>
                 <div><span class="muted">Email:</span> <strong>${escapeHtml(bd.email || '—')}</strong></div>
                 <div><span class="muted">Mobile:</span> <strong>${escapeHtml(bd.mobile || '—')}</strong></div>
-                <div><span class="muted">Proposed Honorarium:</span> <strong style="color:var(--primary-blue);" class="financial-amount">${bd.honorarium_amount ? inr(bd.honorarium_amount) : '—'}</strong></div>
-                <div><span class="muted">Net Payable (Post-Deductions):</span> <strong style="color:var(--success);" class="financial-amount">${bd.net_payable_amount ? inr(bd.net_payable_amount) : (bd.honorarium_amount ? inr(bd.honorarium_amount) : '—')}</strong></div>
+                <div><span class="muted">Presentation Title:</span> <strong>${escapeHtml(bd.presentation_title || '—')}</strong></div>
+                <div><span class="muted">Proposed Honorarium:</span> <strong style="color:var(--primary-blue);" class="financial-amount">${bd.honorarium_amount ? inr(bd.honorarium_amount) : '₹0 (N/A)'}</strong></div>
+                ${bd.profile_bio ? `<div style="grid-column:1/-1"><span class="muted">Profile / Biography:</span> ${escapeHtml(bd.profile_bio)}</div>` : ''}
               </div>
 
               <!-- Banking Credentials -->
+              ${bd.has_bank_details === false || !bd.masked_account_number ? `
+                <div style="font-size:12px;color:var(--text-muted);font-style:italic;">Bank details marked Not Applicable for this resource person.</div>
+              ` : `
               <div class="grid2" style="gap:8px;font-size:12.5px;">
-                <div><span class="muted">Beneficiary / Account Holder:</span> <strong>${escapeHtml(bd.account_holder_name)}</strong></div>
-                <div><span class="muted">Bank Name:</span> <strong>${escapeHtml(bd.bank_name)}</strong></div>
+                <div><span class="muted">Beneficiary / Account Holder:</span> <strong>${escapeHtml(bd.account_holder_name || '—')}</strong></div>
+                <div><span class="muted">Bank Name:</span> <strong>${escapeHtml(bd.bank_name || '—')}</strong></div>
                 <div><span class="muted">Account Number:</span> <span id="acctNum_${bd.id}" style="font-family:monospace;font-weight:700;letter-spacing:1px;color:#1e293b;">${escapeHtml(bd.masked_account_number)}</span></div>
-                <div><span class="muted">IFSC Code:</span> <strong style="font-family:monospace;">${escapeHtml(bd.ifsc_code)}</strong></div>
+                <div><span class="muted">IFSC Code:</span> <strong style="font-family:monospace;">${escapeHtml(bd.ifsc_code || '—')}</strong></div>
                 ${bd.branch_name ? `<div><span class="muted">Branch:</span> ${escapeHtml(bd.branch_name)}</div>` : ''}
                 ${bd.payment_ref_utr ? `<div><span class="muted">Payment UTR:</span> <strong style="color:var(--success);font-family:monospace;">${escapeHtml(bd.payment_ref_utr)}</strong></div>` : ''}
                 ${bd.payment_date ? `<div><span class="muted">Payment Date:</span> ${escapeHtml(bd.payment_date)}</div>` : ''}
                 ${bd.remarks ? `<div style="grid-column:1/-1"><span class="muted">Remarks:</span> ${escapeHtml(bd.remarks)}</div>` : ''}
               </div>
+              `}
             </div>
             `;
           }).join('')}
@@ -8848,7 +9452,9 @@
 
     <div class="row" style="margin-top:24px;justify-content:space-between">
       <div class="row">
-        <button class="secondary" onclick="downloadPdf('${n.id}')">Download Official PDF</button>
+        ${n.nfa_type === 'event' && n.status === 'approved' && n.poster_status === 'pending_upload'
+          ? `<button class="secondary" disabled title="Upload and submit Approved Event Poster above to unlock PDF" style="opacity:0.65;cursor:not-allowed;">Upload Poster to Unlock PDF</button>`
+          : `<button class="secondary" onclick="downloadPdf('${n.id}')">Download Official PDF</button>`}
         ${canEdit ? `<button class="secondary" onclick="editNfaModal('${n.id}')">Edit Details</button>` : ''}
         ${canDeleteNfa ? `<button class="danger" type="button" onclick="confirmDeleteNfa('${n.id}', '${n.status}')">Delete NFA</button>` : ''}
         <button class="secondary" type="button" onclick="closeModal()">Close</button>
@@ -9467,7 +10073,7 @@
     </div>
 
     <!-- Event Details Card -->
-    <div id="editEventCard" class="card" style="padding:16px;background:linear-gradient(to right, #eff6ff, #f8fafc);border:1px solid #bfdbfe;margin-bottom:16px;${isPurchase ? 'display:none;' : ''}">
+    <div id="editEventCard" class="card" style="padding:16px;background:#f8fafc;border:1px solid #cbd5e1;margin-bottom:16px;${isPurchase ? 'display:none;' : ''}">
       <h3 style="margin-top:0;font-size:15px;color:#1e3a8a;font-weight:700;">Event &amp; Resource Person Details</h3>
       <div class="grid2" style="gap:12px;">
         <div>
@@ -9530,7 +10136,7 @@
     </div>
 
     <!-- Purchase Details Card -->
-    <div id="editPurchaseCard" class="card" style="padding:16px;background:linear-gradient(to right, #f0fdf4, #f8fafc);border:1px solid #bbf7d0;margin-bottom:16px;${!isPurchase ? 'display:none;' : ''}">
+    <div id="editPurchaseCard" class="card" style="padding:16px;background:#f8fafc;border:1px solid #cbd5e1;margin-bottom:16px;${!isPurchase ? 'display:none;' : ''}">
       <h3 style="margin-top:0;font-size:15px;color:#14532d;font-weight:700;">Purchase &amp; Procurement Details</h3>
       <div class="grid2" style="gap:12px;">
         <div>
@@ -10437,12 +11043,76 @@
       } catch (e) { toast(e.message); }
     }
 
+    async function openAuthorizedFile(url, fallbackName = 'document') {
+      try {
+        const res = await fetch(url, { headers: { Authorization: 'Bearer ' + TOKEN } });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.error || 'Failed to open file');
+        }
+        const blob = await res.blob();
+        const blobUrl = URL.createObjectURL(blob);
+        window.open(blobUrl, '_blank');
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
+      } catch (e) { toast(e.message || 'Unable to open ' + fallbackName); }
+    }
+
+    async function uploadApprovedEventPoster(nfaId) {
+      const inp = document.getElementById('nfaPosterFileInput_' + nfaId);
+      const file = inp && inp.files ? inp.files[0] : null;
+      if (!file) return toast('Please choose an Approved Event Poster file (PDF, JPG, or PNG) first.');
+      if (file.size > 10 * 1024 * 1024) return toast('Poster file exceeds the 10 MB limit.');
+      const fd = new FormData();
+      fd.append('poster', file);
+      try {
+        const res = await fetch(`${API}/nfas/${nfaId}/poster`, {
+          method: 'POST',
+          headers: { Authorization: 'Bearer ' + TOKEN },
+          body: fd
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'Poster submission failed');
+        toast(data.message || 'Approved poster submitted and Media & IT Support notified.');
+        openNfa(nfaId);
+        if (currentTab === 'nfas') showTab('nfas');
+      } catch (e) { toast(e.message); }
+    }
+
+    async function markMediaItStatus(nfaId, status) {
+      const remarks = prompt(
+        status === 'processed'
+          ? 'Enter Media & IT publishing remarks (ESPRO / Digital Displays / Official Website):'
+          : 'Enter Media & IT review remarks:',
+        status === 'processed' ? 'Published across ESPRO, Digital Displays, and CHRIST Website' : 'Poster under review'
+      );
+      if (remarks === null) return;
+      try {
+        await api(`/nfas/${nfaId}/media-it-process`, {
+          method: 'POST',
+          body: { status, remarks: remarks.trim() }
+        });
+        toast('Media & IT processing status updated.');
+        openNfa(nfaId);
+      } catch (e) { toast(e.message); }
+    }
+
+    async function retryMediaItEmail(nfaId) {
+      try {
+        const res = await api(`/nfas/${nfaId}/media-it-retry`, { method: 'POST' });
+        toast('Media & IT notification retry triggered (' + (res.notification?.delivery_status || 'processed') + ').');
+        openNfa(nfaId);
+      } catch (e) { toast(e.message); }
+    }
+
     async function downloadPdf(id) {
       try {
         const res = await fetch(`${API}/nfas/${id}/pdf`, {
           headers: { Authorization: 'Bearer ' + TOKEN }
         });
-        if (!res.ok) throw new Error('PDF download failed');
+        if (!res.ok) {
+          const errData = await res.json().catch(() => ({}));
+          throw new Error(errData.error || 'PDF download failed');
+        }
         const blob = await res.blob();
         const url = URL.createObjectURL(blob);
         const link = document.createElement('a');
@@ -10468,6 +11138,8 @@
     let currentReportTargetId = null;
     let currentReportFyId = null;
     let currentReportIncludeAllFaculty = false;
+    let currentReportNfaRefFilter = '';
+    let currentReportVerifiedOnly = false;
 
     async function switchReportsAnalyticsTab(subTab) {
       currentReportsAnalyticsSubTab = subTab;
@@ -11080,6 +11752,10 @@
       }
       if (currentReportFyId) qParts.push(`financial_year_id=${encodeURIComponent(currentReportFyId)}`);
       if (currentReportIncludeAllFaculty) qParts.push('include_all_faculty=true');
+      if (currentSelectedReport === 'event_activity') {
+        if (currentReportNfaRefFilter) qParts.push(`nfa_ref=${encodeURIComponent(currentReportNfaRefFilter)}`);
+        if (currentReportVerifiedOnly) qParts.push('verified_only=true');
+      }
 
       const queryString = qParts.length > 0 ? `?${qParts.join('&')}` : '';
 
@@ -11232,6 +11908,19 @@
                     </div>
                   ` : ''}
 
+                  ${currentSelectedReport === 'event_activity' ? `
+                    <div style="min-width:190px;">
+                      <label for="reportNfaRefInput" style="font-size:11.5px;font-weight:700;color:#475569;text-transform:uppercase;letter-spacing:0.5px;display:block;margin-bottom:6px;">Filter by NFA Ref / Title</label>
+                      <input id="reportNfaRefInput" value="${escapeHtml(currentReportNfaRefFilter)}" placeholder="e.g. NFA/SOET/..." style="width:100%;height:38px;border:1px solid #cbd5e1;border-radius:6px;font-size:12.5px;padding:0 10px;background:#ffffff;margin:0;" onchange="onReportNfaRefChange(this.value)" />
+                    </div>
+                    <div style="display:flex;align-items:center;height:38px;padding-bottom:2px;">
+                      <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:#334155;cursor:pointer;margin:0;">
+                        <input type="checkbox" id="chkVerifiedReportsOnly" ${currentReportVerifiedOnly ? 'checked' : ''} onchange="onReportVerifiedOnlyToggle(this.checked)" />
+                        Verified Reports Only
+                      </label>
+                    </div>
+                  ` : ''}
+
                   <!-- Action Buttons: Refresh, PDF, Excel -->
                   <div style="display:flex;gap:8px;align-items:center;margin-left:auto;flex-wrap:wrap;">
                     <button type="button" class="secondary" style="height:38px;padding:0 16px;font-size:12.5px;" onclick="refreshActiveReport()">
@@ -11259,32 +11948,40 @@
                     <table style="width:100%;border-collapse:collapse;">
                       <thead>
                         <tr>
-                          ${records.length > 0 ? Object.keys(records[0]).map(k => {
-                            const isCount = isCountKey(k);
-                            const isCurr = !isCount && isCurrencyField(k);
-                            const isDate = k.includes('date');
-                            const isSl = k === 'sl_no' || k === 's_no' || k === 'id';
-                            const isStatus = k.includes('status');
-                            let thStyle = '';
-                            if (isCurr) thStyle = 'text-align:right;white-space:nowrap;';
-                            else if (isCount || isSl) thStyle = 'text-align:center;white-space:nowrap;';
-                            else if (isDate) thStyle = 'width:105px;white-space:nowrap;';
-                            else if (isStatus) thStyle = 'text-align:center;white-space:nowrap;';
-                            return `<th style="${thStyle}">${escapeHtml(k.replace(/_/g, ' ').toUpperCase())}</th>`;
-                          }).join('') : '<th>Records</th>'}
+                          ${(() => {
+                            const hiddenCols = new Set(['nfa_id', 'report_id', 'has_activity_report', 'is_verified_report', 'report_version']);
+                            const visibleKeys = records.length > 0 ? Object.keys(records[0]).filter(k => !hiddenCols.has(k)) : [];
+                            if (visibleKeys.length === 0) return '<th>Records</th>';
+                            return visibleKeys.map(k => {
+                              const isCount = isCountKey(k);
+                              const isCurr = !isCount && isCurrencyField(k);
+                              const isDate = k.includes('date');
+                              const isSl = k === 'sl_no' || k === 's_no' || k === 'id';
+                              const isStatus = k.includes('status');
+                              let thStyle = '';
+                              if (isCurr) thStyle = 'text-align:right;white-space:nowrap;';
+                              else if (isCount || isSl) thStyle = 'text-align:center;white-space:nowrap;';
+                              else if (isDate) thStyle = 'width:105px;white-space:nowrap;';
+                              else if (isStatus) thStyle = 'text-align:center;white-space:nowrap;';
+                              return `<th style="${thStyle}">${escapeHtml(k.replace(/_/g, ' ').toUpperCase())}</th>`;
+                            }).join('') + (currentSelectedReport === 'event_activity' ? '<th style="text-align:center;white-space:nowrap;">ACTIVITY REPORT</th>' : '');
+                          })()}
                         </tr>
                       </thead>
                       <tbody>
-                        ${records.length === 0 ? '<tr><td colspan="12" class="muted" style="text-align:center;padding:24px;">No records available for this report type.</td></tr>' : ''}
-                        ${records.slice(0, 25).map(row => `
+                        ${records.length === 0 ? '<tr><td colspan="14" class="muted" style="text-align:center;padding:24px;">No records available for this report type.</td></tr>' : ''}
+                        ${records.slice(0, 25).map(row => {
+                          const hiddenCols = new Set(['nfa_id', 'report_id', 'has_activity_report', 'is_verified_report', 'report_version']);
+                          const visibleKeys = Object.keys(row).filter(k => !hiddenCols.has(k));
+                          return `
                           <tr>
-                            ${Object.keys(row).map(k => {
+                            ${visibleKeys.map(k => {
                               let val = row[k];
                               const isCount = isCountKey(k);
                               const isCurr = typeof val === 'number' && !isCount && isCurrencyField(k);
                               const isDate = k.includes('date');
                               const isSl = k === 'sl_no' || k === 's_no' || k === 'id';
-                              const isStatus = k.includes('status');
+                              const isStatus = k.includes('status') || k === 'completion';
                               const isTitleDesc = k.includes('title') || k.includes('particulars') || k.includes('desc') || k.includes('remarks') || k.includes('reason');
 
                               let formattedVal = val ?? '—';
@@ -11293,7 +11990,15 @@
                               } else if (isCount && typeof val === 'number') {
                                 formattedVal = val.toLocaleString('en-IN');
                               } else if (isStatus && typeof val === 'string') {
-                                formattedVal = `<span class="badge ${val.includes('approved') || val === 'completed' || val === 'verified' ? 'b-approved' : val.includes('reject') || val === 'returned' ? 'b-rejected' : 'b-submitted'}">${escapeHtml(val.replace(/_/g, ' ').toUpperCase())}</span>`;
+                                const low = val.toLowerCase();
+                                const badgeCls = (low === 'approved' || low === 'completed' || low === 'verified')
+                                  ? 'b-approved'
+                                  : (low.includes('reject') || low.includes('return'))
+                                  ? 'b-rejected'
+                                  : (low.includes('pending') || low === 'draft' || low === 'not submitted')
+                                  ? 'b-warning'
+                                  : 'b-submitted';
+                                formattedVal = `<span class="badge ${badgeCls}">${escapeHtml(val.replace(/_/g, ' ').toUpperCase())}</span>`;
                               } else {
                                 formattedVal = escapeHtml(String(formattedVal));
                               }
@@ -11308,8 +12013,19 @@
 
                               return `<td style="${tdStyle}">${formattedVal}</td>`;
                             }).join('')}
-                          </tr>
-                        `).join('')}
+                            ${currentSelectedReport === 'event_activity' ? `
+                              <td style="white-space:nowrap;text-align:center;">
+                                ${row.nfa_id && (row.has_activity_report || String(row.status || '').toUpperCase() === 'APPROVED') ? `
+                                  <div style="display:inline-flex;gap:5px;flex-wrap:wrap;justify-content:center;">
+                                    <button type="button" class="secondary" style="font-size:11px;padding:3px 8px;" onclick="previewActivityReportPdf('${row.nfa_id}')">Preview</button>
+                                    <button type="button" class="secondary" style="font-size:11px;padding:3px 8px;" onclick="loadEventCompletionWorkspace('${row.nfa_id}')">View</button>
+                                    <button type="button" class="primary" style="font-size:11px;padding:3px 8px;" onclick="downloadActivityReportPdf('${row.nfa_id}', false)">PDF</button>
+                                  </div>
+                                ` : '<span class="muted" style="font-size:11px;">Pending NFA Approval</span>'}
+                              </td>
+                            ` : ''}
+                          </tr>`;
+                        }).join('')}
                       </tbody>
                     </table>
                   </div>
@@ -11347,6 +12063,18 @@
 
     async function onReportTargetChange(targetId) {
       currentReportTargetId = targetId;
+      const main = document.getElementById('main');
+      await renderExcel(main);
+    }
+
+    async function onReportNfaRefChange(val) {
+      currentReportNfaRefFilter = String(val || '').trim();
+      const main = document.getElementById('main');
+      await renderExcel(main);
+    }
+
+    async function onReportVerifiedOnlyToggle(checked) {
+      currentReportVerifiedOnly = Boolean(checked);
       const main = document.getElementById('main');
       await renderExcel(main);
     }

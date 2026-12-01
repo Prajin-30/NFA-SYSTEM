@@ -25,6 +25,7 @@ import { usersRouter } from './routes/users.js';
 import { invoicesRouter } from './routes/invoices.js';
 import { revenueRouter } from './routes/revenue.js';
 import { reportsRouter } from './routes/reports.js';
+import { activityReportsRouter } from './routes/activityReports.js';
 import { requireAuth, AuthedRequest } from './middleware/auth.js';
 import { emergencyModeGuard } from './middleware/emergencyMode.js';
 import { securityService } from './services/securityService.js';
@@ -238,6 +239,7 @@ app.use('/api/admin', adminRouter);
 app.use('/api/invoices', invoicesRouter);
 app.use('/api/revenue', revenueRouter);
 app.use('/api/reports', reportsRouter);
+app.use('/api/activity-reports', activityReportsRouter);
 
 app.get('/api/health', async (_req, res) => {
   let dbConnected = false;

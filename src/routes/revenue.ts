@@ -230,11 +230,16 @@ revenueRouter.get('/eligible-nfas', (req: AuthedRequest, res) => {
     return canAccessRevenue(user, n);
   });
 
+  const allReports = store.data.event_activity_reports || [];
+  const allAnnexures = store.data.activity_report_annexures || [];
+
   const result = eligible.map((n) => {
     const dept = deptMap.get(n.department_id);
     const entries = allRevenues.filter((r) => r.nfa_id === n.id);
     const totalCollected = entries.reduce((sum, r) => sum + (Number(r.amount) || 0), 0);
     const totalVerified = entries.filter((r) => r.status === 'verified').reduce((sum, r) => sum + (Number(r.amount) || 0), 0);
+    const actReport = allReports.find((r) => r.nfa_id === n.id);
+    const annexCount = actReport ? allAnnexures.filter((a) => a.activity_report_id === actReport.id).length : 0;
 
     return {
       id: n.id,
@@ -244,9 +249,19 @@ revenueRouter.get('/eligible-nfas', (req: AuthedRequest, res) => {
       department_id: n.department_id,
       department_name: dept?.name || '',
       department_code: dept?.code || '',
+      created_by: n.created_by,
+      submitted_by_name: n.submitted_by_name || '',
+      event_details: n.event_details,
       will_generate_revenue: Boolean(n.will_generate_revenue),
+      poster_status: n.poster_status || 'not_required',
+      media_it_status: n.media_it_status || 'not_sent',
       event_completion_status: n.event_completion_status || 'not_started',
       event_completion_date: n.event_completion_date,
+      activity_report_status: actReport?.submission_status || n.activity_report_status || 'not_started',
+      activity_report_verification_status: actReport?.verification_status || n.activity_report_verification_status || 'not_submitted',
+      activity_report_id: actReport?.id || null,
+      activity_report_version: actReport?.version || null,
+      annexures_count: annexCount,
       entries_count: entries.length,
       total_collected: totalCollected,
       total_verified: totalVerified,

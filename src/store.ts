@@ -30,6 +30,9 @@ function emptyDb(): DB {
     purchase_invoices: [],
     event_revenues: [],
     event_revenue_reminders: [],
+    media_it_notifications: [],
+    event_activity_reports: [],
+    activity_report_annexures: [],
     revoked_tokens: [],
     user_mfa_settings: [],
     security_audit_logs: [],
@@ -88,6 +91,9 @@ class Store {
       this.db.purchase_invoices ||= [];
       this.db.event_revenues ||= [];
       this.db.event_revenue_reminders ||= [];
+      this.db.media_it_notifications ||= [];
+      this.db.event_activity_reports ||= [];
+      this.db.activity_report_annexures ||= [];
       this.db.user_mfa_settings ||= [];
       this.db.security_audit_logs ||= [];
       this.db.security_alerts ||= [];

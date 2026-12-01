@@ -53,7 +53,7 @@ export async function createDatabaseBackup(): Promise<{ backupPath: string; meta
   }
 
   // Financial integrity check
-  const budgets = snapshot.budgets || [];
+  const budgets = snapshot.department_budgets || snapshot.budgets || [];
   let totalAllocated = 0;
   let totalApproved = 0;
   let totalPending = 0;
@@ -64,7 +64,7 @@ export async function createDatabaseBackup(): Promise<{ backupPath: string; meta
     const allocated = Number(b.allocated_amount || 0);
     const approved = Number(b.approved_amount || 0);
     const pending = Number(b.pending_amount || 0);
-    const available = Number(b.available_amount || 0);
+    const available = b.available_amount !== undefined ? Number(b.available_amount) : allocated - approved - pending;
 
     totalAllocated += allocated;
     totalApproved += approved;

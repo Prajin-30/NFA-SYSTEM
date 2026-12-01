@@ -816,7 +816,8 @@ reportsRouter.all('/export/:reportType/pdf', (req: AuthedRequest, res: Response)
     if (data.length === 0) {
       doc.font(fonts.fontRegular).fontSize(10).fillColor(TEXT_DARK).text('No records found matching the requested reporting criteria.', leftMargin, curY);
     } else {
-      const keys = Object.keys(data[0]);
+      const hiddenExportKeys = new Set(['nfa_id', 'report_id', 'has_activity_report', 'is_verified_report', 'report_version']);
+      const keys = Object.keys(data[0]).filter((k) => !hiddenExportKeys.has(k));
       curY = renderPdfTable(doc, keys, data, curY, pageWidth, pageHeight, leftMargin, rightMargin, fonts);
     }
   }
@@ -1017,7 +1018,9 @@ reportsRouter.all('/export/:reportType/excel', async (req: AuthedRequest, res: R
     // Single sheet standard report
     const ws = wb.addWorksheet(reportType.replace(/_/g, ' ').slice(0, 30));
     if (data.length > 0) {
-      styleWorksheet(ws, Object.keys(data[0]), data);
+      const hiddenExportKeys = new Set(['nfa_id', 'report_id', 'has_activity_report', 'is_verified_report', 'report_version']);
+      const keys = Object.keys(data[0]).filter((k) => !hiddenExportKeys.has(k));
+      styleWorksheet(ws, keys, data);
     } else {
       ws.addRow(['No records available for the selected criteria']);
     }

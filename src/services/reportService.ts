@@ -844,25 +844,68 @@ export function getReportDataset(
     }
 
     case 'event_activity': {
+      const nfaRefFilter = String(filters.nfa_ref || '').trim().toLowerCase();
+      const verifiedOnly = filters.verified_only === 'true' || filters.verified_only === true;
+      const reportsByNfa = new Map((db.event_activity_reports || []).map((r) => [r.nfa_id, r]));
+      const annexuresAll = db.activity_report_annexures || [];
+      const userObjMap = new Map(db.users.map((u) => [u.id, u]));
+
       const events = db.nfas.filter((n) => {
         if (n.nfa_type !== 'event') return false;
         if (!targetDeptIds.has(n.department_id) && (!n.centre_id || !targetDeptIds.has(n.centre_id))) return false;
         if (targetFyId && n.financial_year_id !== targetFyId) return false;
-        return nfaInScope(n);
+        if (!nfaInScope(n)) return false;
+        if (nfaRefFilter && !n.ref_no.toLowerCase().includes(nfaRefFilter) && !n.title.toLowerCase().includes(nfaRefFilter)) {
+          return false;
+        }
+        if (verifiedOnly) {
+          const rep = reportsByNfa.get(n.id);
+          if (!rep || rep.verification_status !== 'verified') return false;
+        }
+        return true;
       });
-      return events.map((n, idx) => ({
-        sl_no: idx + 1,
-        ref_no: n.ref_no,
-        date: n.date,
-        event_title: n.title,
-        department: deptMap.get(n.department_id)?.code || '',
-        resource_person: n.event_details?.resource_person_name || '—',
-        venue: n.event_details?.venue || 'Campus',
-        amount: Number(n.total_amount) || 0,
-        status: n.status.toUpperCase(),
-        completion: (n.event_completion_status || 'scheduled').toUpperCase(),
-        revenue_enabled: n.will_generate_revenue ? 'YES' : 'NO',
-      }));
+      return events.map((n, idx) => {
+        const rep = reportsByNfa.get(n.id);
+        const deptObj = deptMap.get(n.department_id);
+        const facultyUser = userObjMap.get(n.created_by);
+        const speakers = (db.resource_person_bank_details || []).filter((rp) => rp.nfa_id === n.id);
+        const speakerLabel =
+          speakers.length > 0
+            ? speakers.map((s) => s.resource_person_name).filter(Boolean).join(', ')
+            : (n.event_details?.resource_person_name || '—');
+        const annexCount = rep ? annexuresAll.filter((a) => a.activity_report_id === rep.id).length : 0;
+
+        // Strictly never present an unverified or incomplete report as Verified
+        let reportVerificationLabel = 'NOT SUBMITTED';
+        if (rep) {
+          if (rep.verification_status === 'verified') reportVerificationLabel = 'VERIFIED';
+          else if (rep.submission_status === 'submitted') reportVerificationLabel = 'PENDING VERIFICATION';
+          else if (rep.submission_status === 'returned') reportVerificationLabel = 'RETURNED FOR REVISION';
+          else reportVerificationLabel = 'DRAFT';
+        }
+
+        return {
+          sl_no: idx + 1,
+          nfa_id: n.id,
+          report_id: rep?.id || null,
+          report_version: rep?.version || null,
+          ref_no: n.ref_no,
+          date: rep?.event_dates || n.event_details?.event_date || n.date,
+          event_title: rep?.activity_title || n.title,
+          department: deptObj?.code || '',
+          faculty_name: facultyUser?.name || n.submitted_by_name || 'Faculty',
+          resource_person: speakerLabel,
+          venue: rep?.venue || n.event_details?.venue || 'Campus',
+          participants: rep?.total_participants ?? '—',
+          annexures_count: annexCount,
+          status: n.status.toUpperCase(),
+          completion: (n.event_completion_status || 'scheduled').toUpperCase(),
+          report_status: reportVerificationLabel,
+          verified_by: rep?.verification_status === 'verified' ? (rep.verified_by_name || 'Verified') : '—',
+          has_activity_report: Boolean(rep),
+          is_verified_report: Boolean(rep && rep.verification_status === 'verified'),
+        };
+      });
     }
 
     case 'purchase_activity': {

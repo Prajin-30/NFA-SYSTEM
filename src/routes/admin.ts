@@ -1471,3 +1471,27 @@ adminRouter.post('/clear-budget', async (req: AuthedRequest, res) => {
     res.status(400).json({ error: error.message || 'Failed to clear budget' });
   }
 });
+
+/**
+ * GET /api/admin/media-it-notifications
+ * Authorized administrator view of all Media & IT Support publicity email delivery logs & processing states.
+ */
+adminRouter.get(
+  '/media-it-notifications',
+  requireRole('super_admin', 'it_admin', 'director', 'deans_office'),
+  (_req: AuthedRequest, res) => {
+    const notifications = (store.data.media_it_notifications || []).map((m) => {
+      const nfa = store.data.nfas.find((n) => n.id === m.nfa_id);
+      return {
+        ...m,
+        event_title: nfa?.title || '',
+        poster_status: nfa?.poster_status || 'not_required',
+        media_it_status: nfa?.media_it_status || 'not_sent',
+        media_it_processed_by_name: nfa?.media_it_processed_by_name || null,
+        media_it_processed_at: nfa?.media_it_processed_at || null,
+        media_it_remarks: nfa?.media_it_remarks || null,
+      };
+    });
+    res.json({ total: notifications.length, notifications });
+  }
+);

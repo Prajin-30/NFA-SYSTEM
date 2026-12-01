@@ -20,11 +20,22 @@ import {
 import { renderNfaPdf } from '../lib/pdf.js';
 import { dispatchWorkflowNotification } from '../services/notifications.js';
 import {
+  dispatchMediaItPosterNotification,
+  recordPosterUploadRequestNotification,
+} from '../services/mediaItNotificationService.js';
+import {
   encryptAccountNumber,
   decryptAccountNumber,
   validateIfsc,
 } from '../lib/encryption.js';
-import type { NfaStatus, Role, ResourcePersonBankDetail, ResourcePersonBankDetailDTO } from '../types.js';
+import type {
+  NfaStatus,
+  Role,
+  ResourcePersonBankDetail,
+  ResourcePersonBankDetailDTO,
+  SupportingDocument,
+  ApprovedPosterAttachment,
+} from '../types.js';
 import { validateDiskFile } from '../lib/fileValidation.js';
 
 // Server-side Idempotency Cache to prevent duplicate NFA creation
@@ -246,6 +257,9 @@ nfasRouter.get('/:id/bank-details', async (req: AuthedRequest, res) => {
     organization: d.organization,
     email: d.email,
     mobile: d.mobile,
+    presentation_title: d.presentation_title || '',
+    profile_bio: d.profile_bio || '',
+    has_bank_details: d.has_bank_details !== undefined ? Boolean(d.has_bank_details) : Boolean(d.encrypted_account_number),
     honorarium_amount: d.honorarium_amount,
     account_holder_name: d.account_holder_name,
     bank_name: d.bank_name,
@@ -253,7 +267,7 @@ nfasRouter.get('/:id/bank-details', async (req: AuthedRequest, res) => {
     ifsc_code: d.ifsc_code,
     branch_name: d.branch_name,
     remarks: d.remarks,
-    tracking_status: d.tracking_status || 'details_submitted',
+    tracking_status: d.tracking_status || (d.has_bank_details === false ? 'details_pending' : 'details_submitted'),
     approved_honorarium: d.approved_honorarium,
     deductions: d.deductions,
     net_payable_amount: d.net_payable_amount,
@@ -261,7 +275,7 @@ nfasRouter.get('/:id/bank-details', async (req: AuthedRequest, res) => {
     payment_ref_utr: d.payment_ref_utr,
     payment_remarks: d.payment_remarks,
     created_at: d.created_at,
-    can_reveal: isFinanceOrAdmin,
+    can_reveal: isFinanceOrAdmin && Boolean(d.encrypted_account_number),
   }));
 
   res.json(responseData);
@@ -361,6 +375,10 @@ nfasRouter.post('/:id/bank-details/:bankDetailId/reveal', async (req: AuthedRequ
     (d) => d.id === req.params.bankDetailId && d.nfa_id === nfa.id
   );
   if (!detail) return res.status(404).json({ error: 'Bank details not found for this NFA' });
+
+  if (detail.has_bank_details === false || !detail.encrypted_account_number || !detail.iv || !detail.auth_tag) {
+    return res.status(400).json({ error: 'No bank account credentials stored for this resource person (marked not applicable).' });
+  }
 
   // Security Audit Logging: Log access action WITHOUT storing plaintext account number
   await store.transact((db) => {
@@ -640,26 +658,47 @@ nfasRouter.get('/:id', (req: AuthedRequest, res) => {
     }
   }
   const isCreator = req.user?.id === nfa.created_by;
-  const isFinanceOrAdmin = req.user && ['finance', 'finance_head', 'super_admin'].includes(req.user.role);
+  const isFinanceOrAdmin = Boolean(req.user && ['finance', 'finance_head', 'super_admin'].includes(req.user.role));
+  const allRpDetails = (store.data.resource_person_bank_details || []).filter((d) => d.nfa_id === nfa.id);
+
+  // Non-sensitive resource person profiles visible to all authorized NFA viewers (NO banking credentials)
+  const publicResourcePersons = allRpDetails.map((d) => ({
+    id: d.id,
+    nfa_id: d.nfa_id,
+    resource_person_name: d.resource_person_name,
+    designation: d.designation || '',
+    organization: d.organization || '',
+    email: d.email || '',
+    mobile: d.mobile || '',
+    presentation_title: d.presentation_title || '',
+    profile_bio: d.profile_bio || '',
+    honorarium_amount: d.honorarium_amount || 0,
+    has_bank_details: d.has_bank_details !== undefined ? Boolean(d.has_bank_details) : Boolean(d.encrypted_account_number),
+    created_at: d.created_at,
+  }));
+
+  // Confidential banking credentials strictly restricted to creator (masked) and Finance/Super Admin
   let bankDetailsDTO: any[] = [];
   if (isCreator || isFinanceOrAdmin) {
-    const details = (store.data.resource_person_bank_details || []).filter((d) => d.nfa_id === nfa.id);
-    bankDetailsDTO = details.map((d) => ({
+    bankDetailsDTO = allRpDetails.map((d) => ({
       id: d.id,
       nfa_id: d.nfa_id,
       resource_person_name: d.resource_person_name,
-      designation: d.designation,
-      organization: d.organization,
-      email: d.email,
-      mobile: d.mobile,
-      honorarium_amount: d.honorarium_amount,
-      account_holder_name: d.account_holder_name,
-      bank_name: d.bank_name,
-      masked_account_number: d.masked_account_number,
-      ifsc_code: d.ifsc_code,
-      branch_name: d.branch_name,
-      remarks: d.remarks,
-      tracking_status: d.tracking_status || 'details_submitted',
+      designation: d.designation || '',
+      organization: d.organization || '',
+      email: d.email || '',
+      mobile: d.mobile || '',
+      presentation_title: d.presentation_title || '',
+      profile_bio: d.profile_bio || '',
+      has_bank_details: d.has_bank_details !== undefined ? Boolean(d.has_bank_details) : Boolean(d.encrypted_account_number),
+      honorarium_amount: d.honorarium_amount || 0,
+      account_holder_name: d.account_holder_name || '',
+      bank_name: d.bank_name || '',
+      masked_account_number: d.masked_account_number || '',
+      ifsc_code: d.ifsc_code || '',
+      branch_name: d.branch_name || '',
+      remarks: d.remarks || '',
+      tracking_status: d.tracking_status || (d.has_bank_details === false ? 'details_pending' : 'details_submitted'),
       approved_honorarium: d.approved_honorarium,
       deductions: d.deductions,
       net_payable_amount: d.net_payable_amount,
@@ -667,15 +706,41 @@ nfasRouter.get('/:id', (req: AuthedRequest, res) => {
       payment_ref_utr: d.payment_ref_utr,
       payment_remarks: d.payment_remarks,
       created_at: d.created_at,
-      can_reveal: isFinanceOrAdmin,
+      can_reveal: isFinanceOrAdmin && Boolean(d.encrypted_account_number),
     }));
   }
+
+  const mediaItNotifications = (store.data.media_it_notifications || []).filter((m) => m.nfa_id === nfa.id);
+  const activityReport = (store.data.event_activity_reports || []).find((r) => r.nfa_id === nfa.id);
+
   res.json({
     ...nfa,
     items: withItems(nfa.id),
     approvals: withApprovals(nfa.id),
     resource_person_bank_details: bankDetailsDTO,
-    resource_persons: bankDetailsDTO,
+    resource_persons: isCreator || isFinanceOrAdmin ? bankDetailsDTO : publicResourcePersons,
+    media_it_notifications: mediaItNotifications.map((m) => ({
+      id: m.id,
+      delivery_status: m.delivery_status,
+      provider: m.provider,
+      retry_count: m.retry_count,
+      failure_reason: m.failure_reason,
+      recipient_group: m.recipient_group,
+      poster_filename: m.poster_filename,
+      queued_at: m.queued_at,
+      sent_at: m.sent_at,
+      delivered_at: m.delivered_at,
+      last_attempt_at: m.last_attempt_at,
+    })),
+    activity_report_summary: activityReport ? {
+      id: activityReport.id,
+      version: activityReport.version,
+      submission_status: activityReport.submission_status,
+      verification_status: activityReport.verification_status,
+      submitted_at: activityReport.submitted_at,
+      verified_at: activityReport.verified_at,
+      verified_by_name: activityReport.verified_by_name,
+    } : null,
   });
 });
 
@@ -702,6 +767,19 @@ nfasRouter.get('/:id/pdf', (req: AuthedRequest, res) => {
         return res.status(403).json({ error: 'You can only download NFAs from departments in your authorized School' });
       }
     }
+  }
+
+  // Phase 4 Backend Enforcement: Approved Event NFA PDF download restriction until Approved Event Poster is submitted
+  if (
+    nfa.nfa_type === 'event' &&
+    nfa.status === 'approved' &&
+    nfa.poster_status === 'pending_upload'
+  ) {
+    return res.status(403).json({
+      error: 'Approved Event Poster must be uploaded and submitted before viewing or downloading the approved NFA PDF.',
+      code: 'POSTER_REQUIRED',
+      poster_status: nfa.poster_status,
+    });
   }
   const dept = store.data.departments.find((d) => d.id === nfa.department_id) || {
     id: nfa.department_id,
@@ -914,7 +992,7 @@ nfasRouter.delete('/:id', async (req: AuthedRequest, res) => {
  */
 nfasRouter.post('/', requireRole('faculty', 'hod', 'dean', 'super_admin'), async (req: AuthedRequest, res) => {
   const b = req.body || {};
-  
+
   // Idempotency check: if client sent an idempotency key and we already processed it, return cached response
   const idempotencyKey = (req.headers['idempotency-key'] as string || b.idempotency_key || '').trim();
   if (idempotencyKey) {
@@ -939,7 +1017,7 @@ nfasRouter.post('/', requireRole('faculty', 'hod', 'dean', 'super_admin'), async
     });
     inFlightIdempotency.set(idempotencyKey, p);
   }
-  
+
   // Organization Type: 'department' (Option A) vs 'centre_or_office' (Option B)
   const orgType: 'department' | 'centre_or_office' = b.organization_type === 'centre_or_office' ? 'centre_or_office' : 'department';
   let targetDepartmentId = b.department_id;
@@ -1154,11 +1232,16 @@ nfasRouter.post('/', requireRole('faculty', 'hod', 'dean', 'super_admin'), async
     nfa.point3 = b.point3 || b.justification || '';
     nfa.point4 = b.point4 || '';
     nfa.event_details = isPurchase ? undefined : (b.event_details || {
+      activity_type: b.event_activity_type || '',
       resource_person_name: b.event_resource_person_name || '',
       designation: b.event_designation || '',
       organization: b.event_organization || '',
       event_date: b.event_date || '',
+      event_end_date: b.event_end_date || '',
+      event_time: b.event_time || '',
       venue: b.event_venue || '',
+      collaboration_sponsor: b.event_collaboration_sponsor || '',
+      target_audience: b.event_target_audience || '',
       additional_info: b.event_additional_info || '',
     });
     nfa.purchase_details = isPurchase ? (b.purchase_details || {
@@ -1170,6 +1253,7 @@ nfasRouter.post('/', requireRole('faculty', 'hod', 'dean', 'super_admin'), async
     }) : undefined;
     nfa.quotations = isPurchase && Array.isArray(b.quotations) ? b.quotations : [];
     nfa.comparative_statement = isPurchase ? (b.comparative_statement || undefined) : undefined;
+    nfa.supporting_documents = !isPurchase && Array.isArray(b.supporting_documents) ? b.supporting_documents : (nfa.supporting_documents || []);
     nfa.proposer_signature = proposerSig || nfa.proposer_signature;
     nfa.will_generate_revenue = !isPurchase && Boolean(b.will_generate_revenue);
   } else {
@@ -1209,11 +1293,16 @@ nfasRouter.post('/', requireRole('faculty', 'hod', 'dean', 'super_admin'), async
       point3: b.point3 || b.justification || '',
       point4: b.point4 || '',
       event_details: isPurchase ? undefined : (b.event_details || {
+        activity_type: b.event_activity_type || '',
         resource_person_name: b.event_resource_person_name || '',
         designation: b.event_designation || '',
         organization: b.event_organization || '',
         event_date: b.event_date || '',
+        event_end_date: b.event_end_date || '',
+        event_time: b.event_time || '',
         venue: b.event_venue || '',
+        collaboration_sponsor: b.event_collaboration_sponsor || '',
+        target_audience: b.event_target_audience || '',
         additional_info: b.event_additional_info || '',
       }),
       purchase_details: isPurchase ? (b.purchase_details || {
@@ -1225,61 +1314,151 @@ nfasRouter.post('/', requireRole('faculty', 'hod', 'dean', 'super_admin'), async
       }) : undefined,
       quotations: isPurchase && Array.isArray(b.quotations) ? b.quotations : [],
       comparative_statement: isPurchase ? (b.comparative_statement || undefined) : undefined,
+      supporting_documents: !isPurchase && Array.isArray(b.supporting_documents) ? b.supporting_documents : [],
       proposer_signature: proposerSig,
       will_generate_revenue: !isPurchase && Boolean(b.will_generate_revenue),
       event_completion_status: 'not_started' as const,
+      poster_status: 'not_required' as const,
+      media_it_status: 'not_sent' as const,
+      activity_report_status: 'not_started' as const,
+      activity_report_verification_status: 'not_submitted' as const,
     };
   }
 
   const bankDetailEntries: ResourcePersonBankDetail[] = [];
-  if (!isPurchase && Array.isArray(b.resource_person_bank_details)) {
-    for (const bd of b.resource_person_bank_details) {
-      if (!bd || !bd.account_number) continue;
-      const acct = String(bd.account_number).trim();
-      const conf = bd.confirm_account_number !== undefined ? String(bd.confirm_account_number).trim() : acct;
-      if (acct !== conf) {
-        return res.status(400).json({
-          error: `Bank account number and confirmation do not match for "${bd.resource_person_name || 'Resource Person'}".`,
-        });
-      }
-      if (acct.length < 6) {
-        return res.status(400).json({
-          error: `Invalid account number for "${bd.resource_person_name || 'Resource Person'}": must be at least 6 digits.`,
-        });
-      }
-      const ifsc = String(bd.ifsc_code || '').trim().toUpperCase();
-      if (!validateIfsc(ifsc)) {
-        return res.status(400).json({
-          error: `Invalid IFSC Code "${ifsc}" for "${bd.resource_person_name || 'Resource Person'}". Must match standard format (e.g. SBIN0001234).`,
-        });
-      }
-      const enc = encryptAccountNumber(acct);
+  const rawResourcePersons = !isPurchase && Array.isArray(b.resource_person_bank_details)
+    ? b.resource_person_bank_details
+    : (!isPurchase && Array.isArray(b.resource_persons) ? b.resource_persons : null);
+
+  if (rawResourcePersons) {
+    const existingForDraft = !isNewNfa
+      ? (store.data.resource_person_bank_details || []).filter((d) => d.nfa_id === nfa.id)
+      : [];
+    const seenBankKeys = new Set<string>();
+
+    for (const bd of rawResourcePersons) {
+      if (!bd) continue;
+      const personName = String(bd.resource_person_name || bd.name || '').trim();
+      if (!personName) continue;
+
+      const existing = bd.id ? existingForDraft.find((d) => d.id === bd.id) : undefined;
+      const rawAcct = bd.account_number ? String(bd.account_number).trim() : '';
+      const rawIfsc = bd.ifsc_code ? String(bd.ifsc_code).trim().toUpperCase() : '';
+      const rawBankName = bd.bank_name ? String(bd.bank_name).trim() : '';
+      const rawHolder = bd.account_holder_name ? String(bd.account_holder_name).trim() : '';
+      const bankExplicitlyDisabled = bd.has_bank_details === false;
       const honorarium = bd.honorarium_amount !== undefined ? Number(bd.honorarium_amount) || 0 : 0;
-      bankDetailEntries.push({
-        id: uuid(),
-        nfa_id: nfa.id,
-        resource_person_name: String(bd.resource_person_name || '').trim(),
-        designation: bd.designation ? String(bd.designation).trim() : '',
-        organization: bd.organization ? String(bd.organization).trim() : '',
-        email: bd.email ? String(bd.email).trim() : '',
-        mobile: bd.mobile ? String(bd.mobile).trim() : '',
-        honorarium_amount: honorarium,
-        account_holder_name: String(bd.account_holder_name || '').trim(),
-        bank_name: String(bd.bank_name || '').trim(),
-        encrypted_account_number: enc.encrypted_account_number,
-        iv: enc.iv,
-        auth_tag: enc.auth_tag,
-        masked_account_number: enc.masked_account_number,
-        ifsc_code: ifsc,
-        branch_name: bd.branch_name ? String(bd.branch_name).trim() : '',
-        remarks: bd.remarks ? String(bd.remarks).trim() : '',
-        tracking_status: 'details_submitted',
-        approved_honorarium: honorarium,
-        deductions: 0,
-        net_payable_amount: honorarium,
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      });
+
+      if (!bankExplicitlyDisabled && rawAcct) {
+        const conf = bd.confirm_account_number !== undefined ? String(bd.confirm_account_number).trim() : rawAcct;
+        if (rawAcct !== conf) {
+          return res.status(400).json({
+            error: `Bank account number and confirmation do not match for "${personName}".`,
+          });
+        }
+        if (rawAcct.length < 6) {
+          return res.status(400).json({
+            error: `Invalid account number for "${personName}": must be at least 6 digits.`,
+          });
+        }
+        if (!validateIfsc(rawIfsc)) {
+          return res.status(400).json({
+            error: `Invalid IFSC Code "${rawIfsc}" for "${personName}". Must match standard format (e.g. SBIN0001234).`,
+          });
+        }
+        const dedupeBankKey = `${rawAcct.replace(/\s+/g, '')}::${rawIfsc}`;
+        if (seenBankKeys.has(dedupeBankKey)) {
+          return res.status(400).json({
+            error: `Duplicate bank account detected for "${personName}". Each resource person must have their own distinct mapped bank account.`,
+          });
+        }
+        seenBankKeys.add(dedupeBankKey);
+
+        const enc = encryptAccountNumber(rawAcct);
+        bankDetailEntries.push({
+          id: existing?.id || uuid(),
+          nfa_id: nfa.id,
+          resource_person_name: personName,
+          designation: bd.designation ? String(bd.designation).trim() : '',
+          organization: bd.organization ? String(bd.organization).trim() : '',
+          email: bd.email ? String(bd.email).trim() : '',
+          mobile: bd.mobile ? String(bd.mobile).trim() : '',
+          presentation_title: bd.presentation_title ? String(bd.presentation_title).trim() : '',
+          profile_bio: bd.profile_bio ? String(bd.profile_bio).trim() : '',
+          has_bank_details: true,
+          honorarium_amount: honorarium,
+          account_holder_name: rawHolder || personName,
+          bank_name: rawBankName,
+          encrypted_account_number: enc.encrypted_account_number,
+          iv: enc.iv,
+          auth_tag: enc.auth_tag,
+          masked_account_number: enc.masked_account_number,
+          ifsc_code: rawIfsc,
+          branch_name: bd.branch_name ? String(bd.branch_name).trim() : '',
+          remarks: bd.remarks ? String(bd.remarks).trim() : '',
+          tracking_status: existing?.tracking_status || 'details_submitted',
+          approved_honorarium: honorarium,
+          deductions: existing?.deductions || 0,
+          net_payable_amount: honorarium,
+          created_at: existing?.created_at || new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+        });
+      } else if (!bankExplicitlyDisabled && existing && existing.encrypted_account_number) {
+        // Re-saving draft without re-typing password-masked account number: preserve encrypted credentials mapped to this exact person!
+        if (rawIfsc && !validateIfsc(rawIfsc)) {
+          return res.status(400).json({
+            error: `Invalid IFSC Code "${rawIfsc}" for "${personName}".`,
+          });
+        }
+        bankDetailEntries.push({
+          ...existing,
+          resource_person_name: personName,
+          designation: bd.designation !== undefined ? String(bd.designation).trim() : existing.designation,
+          organization: bd.organization !== undefined ? String(bd.organization).trim() : existing.organization,
+          email: bd.email !== undefined ? String(bd.email).trim() : existing.email,
+          mobile: bd.mobile !== undefined ? String(bd.mobile).trim() : existing.mobile,
+          presentation_title: bd.presentation_title !== undefined ? String(bd.presentation_title).trim() : (existing.presentation_title || ''),
+          profile_bio: bd.profile_bio !== undefined ? String(bd.profile_bio).trim() : (existing.profile_bio || ''),
+          has_bank_details: true,
+          honorarium_amount: honorarium,
+          account_holder_name: rawHolder || existing.account_holder_name,
+          bank_name: rawBankName || existing.bank_name,
+          ifsc_code: rawIfsc || existing.ifsc_code,
+          branch_name: bd.branch_name !== undefined ? String(bd.branch_name).trim() : existing.branch_name,
+          remarks: bd.remarks !== undefined ? String(bd.remarks).trim() : existing.remarks,
+          updated_at: new Date().toISOString(),
+        });
+      } else {
+        // Resource person without bank details (bank details not applicable or ₹0 honorarium) — ALWAYS preserved!
+        bankDetailEntries.push({
+          id: existing?.id || uuid(),
+          nfa_id: nfa.id,
+          resource_person_name: personName,
+          designation: bd.designation ? String(bd.designation).trim() : '',
+          organization: bd.organization ? String(bd.organization).trim() : '',
+          email: bd.email ? String(bd.email).trim() : '',
+          mobile: bd.mobile ? String(bd.mobile).trim() : '',
+          presentation_title: bd.presentation_title ? String(bd.presentation_title).trim() : '',
+          profile_bio: bd.profile_bio ? String(bd.profile_bio).trim() : '',
+          has_bank_details: false,
+          honorarium_amount: honorarium,
+          account_holder_name: '',
+          bank_name: '',
+          encrypted_account_number: '',
+          iv: '',
+          auth_tag: '',
+          masked_account_number: '',
+          ifsc_code: '',
+          branch_name: '',
+          remarks: bd.remarks ? String(bd.remarks).trim() : '',
+          tracking_status: 'details_pending',
+          approved_honorarium: honorarium,
+          deductions: 0,
+          net_payable_amount: honorarium,
+          created_at: existing?.created_at || new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+        });
+      }
     }
   }
 
@@ -1288,7 +1467,7 @@ nfasRouter.post('/', requireRole('faculty', 'hod', 'dean', 'super_admin'), async
       db.nfas.push(nfa);
     } else {
       db.nfa_items = db.nfa_items.filter((it) => it.nfa_id !== nfa.id);
-      if (db.resource_person_bank_details && bankDetailEntries.length > 0) {
+      if (db.resource_person_bank_details && rawResourcePersons !== null) {
         db.resource_person_bank_details = db.resource_person_bank_details.filter((bd) => bd.nfa_id !== nfa.id);
       }
     }
@@ -1423,7 +1602,7 @@ nfasRouter.put('/:id', async (req: AuthedRequest, res) => {
       }
     } else {
       if ((b.organization_type && b.organization_type !== (nfa.organization_type || 'department')) ||
-          (b.department_id && b.department_id !== nfa.department_id)) {
+        (b.department_id && b.department_id !== nfa.department_id)) {
         return { error: 400 as const, msg: 'Organizational unit cannot be changed after submission.' };
       }
     }
@@ -1648,50 +1827,82 @@ nfasRouter.put('/:id', async (req: AuthedRequest, res) => {
       if (b.event_details !== undefined) {
         nfa.event_details = b.event_details;
       }
-      if (Array.isArray(b.resource_person_bank_details)) {
+      if (Array.isArray(b.supporting_documents)) {
+        nfa.supporting_documents = b.supporting_documents;
+      }
+      if (Array.isArray(b.resource_person_bank_details) || Array.isArray(b.resource_persons)) {
+        const incomingRps = Array.isArray(b.resource_person_bank_details)
+          ? b.resource_person_bank_details
+          : b.resource_persons;
         db.resource_person_bank_details = db.resource_person_bank_details || [];
         const existingDetails = db.resource_person_bank_details.filter((d) => d.nfa_id === nfa.id);
         const updatedList: ResourcePersonBankDetail[] = [];
+        const seenBankKeys = new Set<string>();
 
-        for (const bd of b.resource_person_bank_details) {
+        for (const bd of incomingRps) {
           if (!bd) continue;
+          const personName = String(bd.resource_person_name || bd.name || '').trim();
+          if (!personName) continue;
+          const bankDisabled = bd.has_bank_details === false;
+
           if (bd.id) {
             const existing = existingDetails.find((d) => d.id === bd.id);
             if (existing) {
-              if (bd.account_number) {
+              if (!bankDisabled && bd.account_number) {
                 const acct = String(bd.account_number).trim();
                 const conf = bd.confirm_account_number !== undefined ? String(bd.confirm_account_number).trim() : acct;
                 if (acct !== conf) {
-                  return { error: 400, msg: `Bank account number and confirmation do not match for "${bd.resource_person_name || 'Resource Person'}".` };
+                  return { error: 400, msg: `Bank account number and confirmation do not match for "${personName}".` };
                 }
                 if (acct.length < 6) {
                   return { error: 400, msg: `Invalid account number: must be at least 6 digits.` };
                 }
+                const ifscCheck = String(bd.ifsc_code || existing.ifsc_code || '').trim().toUpperCase();
+                if (!validateIfsc(ifscCheck)) {
+                  return { error: 400, msg: `Invalid IFSC Code "${ifscCheck}" for "${personName}".` };
+                }
+                const dk = `${acct.replace(/\s+/g, '')}::${ifscCheck}`;
+                if (seenBankKeys.has(dk)) {
+                  return { error: 400, msg: `Duplicate bank account detected for "${personName}".` };
+                }
+                seenBankKeys.add(dk);
                 const enc = encryptAccountNumber(acct);
                 existing.encrypted_account_number = enc.encrypted_account_number;
                 existing.iv = enc.iv;
                 existing.auth_tag = enc.auth_tag;
                 existing.masked_account_number = enc.masked_account_number;
-              }
-              if (bd.ifsc_code) {
+                existing.ifsc_code = ifscCheck;
+                existing.has_bank_details = true;
+              } else if (bankDisabled) {
+                existing.has_bank_details = false;
+                existing.account_holder_name = '';
+                existing.bank_name = '';
+                existing.encrypted_account_number = '';
+                existing.iv = '';
+                existing.auth_tag = '';
+                existing.masked_account_number = '';
+                existing.ifsc_code = '';
+              } else if (bd.ifsc_code) {
                 const ifsc = String(bd.ifsc_code).trim().toUpperCase();
                 if (!validateIfsc(ifsc)) {
                   return { error: 400, msg: `Invalid IFSC Code "${ifsc}".` };
                 }
                 existing.ifsc_code = ifsc;
               }
-              if (bd.resource_person_name !== undefined) existing.resource_person_name = String(bd.resource_person_name).trim();
+              existing.resource_person_name = personName;
               if (bd.designation !== undefined) existing.designation = String(bd.designation).trim();
               if (bd.organization !== undefined) existing.organization = String(bd.organization).trim();
               if (bd.email !== undefined) existing.email = String(bd.email).trim();
               if (bd.mobile !== undefined) existing.mobile = String(bd.mobile).trim();
+              if (bd.presentation_title !== undefined) existing.presentation_title = String(bd.presentation_title).trim();
+              if (bd.profile_bio !== undefined) existing.profile_bio = String(bd.profile_bio).trim();
               if (bd.honorarium_amount !== undefined) {
                 existing.honorarium_amount = Number(bd.honorarium_amount) || 0;
                 if (!existing.approved_honorarium) existing.approved_honorarium = existing.honorarium_amount;
                 if (!existing.net_payable_amount) existing.net_payable_amount = existing.honorarium_amount;
               }
-              if (bd.account_holder_name !== undefined) existing.account_holder_name = String(bd.account_holder_name).trim();
-              if (bd.bank_name !== undefined) existing.bank_name = String(bd.bank_name).trim();
+              if (!bankDisabled && bd.account_holder_name !== undefined) existing.account_holder_name = String(bd.account_holder_name).trim();
+              if (!bankDisabled && bd.bank_name !== undefined) existing.bank_name = String(bd.bank_name).trim();
               if (bd.branch_name !== undefined) existing.branch_name = String(bd.branch_name).trim();
               if (bd.remarks !== undefined) existing.remarks = String(bd.remarks).trim();
               existing.updated_at = new Date().toISOString();
@@ -1700,11 +1911,12 @@ nfasRouter.put('/:id', async (req: AuthedRequest, res) => {
             }
           }
 
-          if (bd.account_number) {
+          const honorarium = bd.honorarium_amount !== undefined ? Number(bd.honorarium_amount) || 0 : 0;
+          if (!bankDisabled && bd.account_number) {
             const acct = String(bd.account_number).trim();
             const conf = bd.confirm_account_number !== undefined ? String(bd.confirm_account_number).trim() : acct;
             if (acct !== conf) {
-              return { error: 400, msg: `Bank account number and confirmation do not match for "${bd.resource_person_name || 'Resource Person'}".` };
+              return { error: 400, msg: `Bank account number and confirmation do not match for "${personName}".` };
             }
             if (acct.length < 6) {
               return { error: 400, msg: `Invalid account number: must be at least 6 digits.` };
@@ -1713,18 +1925,25 @@ nfasRouter.put('/:id', async (req: AuthedRequest, res) => {
             if (!validateIfsc(ifsc)) {
               return { error: 400, msg: `Invalid IFSC Code "${ifsc}".` };
             }
+            const dk = `${acct.replace(/\s+/g, '')}::${ifsc}`;
+            if (seenBankKeys.has(dk)) {
+              return { error: 400, msg: `Duplicate bank account detected for "${personName}".` };
+            }
+            seenBankKeys.add(dk);
             const enc = encryptAccountNumber(acct);
-            const honorarium = bd.honorarium_amount !== undefined ? Number(bd.honorarium_amount) || 0 : 0;
             updatedList.push({
               id: uuid(),
               nfa_id: nfa.id,
-              resource_person_name: String(bd.resource_person_name || '').trim(),
+              resource_person_name: personName,
               designation: bd.designation ? String(bd.designation).trim() : '',
               organization: bd.organization ? String(bd.organization).trim() : '',
               email: bd.email ? String(bd.email).trim() : '',
               mobile: bd.mobile ? String(bd.mobile).trim() : '',
+              presentation_title: bd.presentation_title ? String(bd.presentation_title).trim() : '',
+              profile_bio: bd.profile_bio ? String(bd.profile_bio).trim() : '',
+              has_bank_details: true,
               honorarium_amount: honorarium,
-              account_holder_name: String(bd.account_holder_name || '').trim(),
+              account_holder_name: String(bd.account_holder_name || personName).trim(),
               bank_name: String(bd.bank_name || '').trim(),
               encrypted_account_number: enc.encrypted_account_number,
               iv: enc.iv,
@@ -1734,6 +1953,35 @@ nfasRouter.put('/:id', async (req: AuthedRequest, res) => {
               branch_name: bd.branch_name ? String(bd.branch_name).trim() : '',
               remarks: bd.remarks ? String(bd.remarks).trim() : '',
               tracking_status: 'details_submitted',
+              approved_honorarium: honorarium,
+              deductions: 0,
+              net_payable_amount: honorarium,
+              created_at: new Date().toISOString(),
+              updated_at: new Date().toISOString(),
+            });
+          } else {
+            updatedList.push({
+              id: uuid(),
+              nfa_id: nfa.id,
+              resource_person_name: personName,
+              designation: bd.designation ? String(bd.designation).trim() : '',
+              organization: bd.organization ? String(bd.organization).trim() : '',
+              email: bd.email ? String(bd.email).trim() : '',
+              mobile: bd.mobile ? String(bd.mobile).trim() : '',
+              presentation_title: bd.presentation_title ? String(bd.presentation_title).trim() : '',
+              profile_bio: bd.profile_bio ? String(bd.profile_bio).trim() : '',
+              has_bank_details: false,
+              honorarium_amount: honorarium,
+              account_holder_name: '',
+              bank_name: '',
+              encrypted_account_number: '',
+              iv: '',
+              auth_tag: '',
+              masked_account_number: '',
+              ifsc_code: '',
+              branch_name: '',
+              remarks: bd.remarks ? String(bd.remarks).trim() : '',
+              tracking_status: 'details_pending',
               approved_honorarium: honorarium,
               deductions: 0,
               net_payable_amount: honorarium,
@@ -1780,7 +2028,7 @@ nfasRouter.post('/:id/submit', async (req: AuthedRequest, res) => {
       }
       return { error: 'bad_status' as const };
     }
-    
+
     const items = db.nfa_items.filter((i) => i.nfa_id === nfa.id);
     if (items.length === 0) return { error: 'no_items' as const };
 
@@ -2214,6 +2462,18 @@ nfasRouter.post('/:id/review', async (req: AuthedRequest, res) => {
     }
 
     nfa.status = 'approved';
+    if (nfa.nfa_type === 'event') {
+      // Phase 4: Require approved event poster upload before approved Event NFA PDF download
+      if (nfa.poster_status !== 'submitted') {
+        nfa.poster_status = 'pending_upload';
+      }
+      if (!nfa.event_completion_status || nfa.event_completion_status === 'not_started') {
+        nfa.event_completion_status = 'scheduled';
+      }
+      recordPosterUploadRequestNotification(db, nfa);
+    } else {
+      nfa.poster_status = 'not_required';
+    }
     nfa.updated_at = new Date().toISOString();
     return { nfa, validation: null, event: eventName, prevStatus };
   });
@@ -2396,3 +2656,313 @@ nfasRouter.post('/:id/revise', requireRole('faculty', 'hod', 'super_admin'), asy
   if ('error' in result) return res.status(result.error).json({ error: result.msg });
   res.json({ ...result.nfa, items: withItems(result.nfa!.id), revision: { difference: result.outcome!.difference, status: result.outcome!.status } });
 });
+
+// =========================================================================
+// PHASE 3, 4 & 5: SUPPORTING DOCUMENTS, APPROVED POSTER GATE & MEDIA/IT
+// =========================================================================
+
+/** GET /api/nfas/:id/attachments/supporting/:docId — Authorized download of Event supporting document */
+nfasRouter.get('/:id/attachments/supporting/:docId', (req: AuthedRequest, res) => {
+  const nfa = store.data.nfas.find((n) => n.id === req.params.id && !n.is_deleted);
+  if (!nfa) return res.status(404).json({ error: 'NFA not found' });
+
+  const user = req.user!;
+  const isCreator = nfa.created_by === user.id;
+  const isSenior = ['super_admin', 'director', 'finance', 'finance_head', 'dean', 'associate_dean', 'deans_office', 'it_admin'].includes(user.role);
+  const isDeptHod = user.role === 'hod' && nfa.department_id === user.department_id;
+  if (nfa.status === 'draft' && !isCreator) {
+    return res.status(403).json({ error: 'Forbidden: Draft NFA attachments are private to creator' });
+  }
+  if (!isCreator && !isSenior && !isDeptHod) {
+    return res.status(403).json({ error: 'Forbidden: Not authorized to view this attachment' });
+  }
+
+  const doc = (nfa.supporting_documents || []).find((d: SupportingDocument) => d.id === req.params.docId || d.file_id === req.params.docId);
+  if (!doc || !doc.file_path) return res.status(404).json({ error: 'Supporting document not found' });
+
+  const fullPath = path.join(attachmentsDir, path.basename(doc.file_path));
+  if (!fs.existsSync(fullPath)) return res.status(404).json({ error: 'Supporting document file missing on storage' });
+
+  res.setHeader('Content-Type', doc.mime_type || 'application/octet-stream');
+  res.setHeader('Content-Disposition', `inline; filename="${path.basename(doc.original_filename || doc.file_path)}"`);
+  fs.createReadStream(fullPath).pipe(res);
+});
+
+/**
+ * POST /api/nfas/:id/poster — Upload & submit Approved Event Poster for an approved Event NFA.
+ * Unlocks approved NFA PDF viewing/downloading and automatically notifies Media & IT Support (deduplicated).
+ */
+nfasRouter.post('/:id/poster', (req: AuthedRequest, res) => {
+  const nfa = store.data.nfas.find((n) => n.id === req.params.id && !n.is_deleted);
+  if (!nfa) return res.status(404).json({ error: 'NFA not found' });
+
+  if (nfa.nfa_type !== 'event') {
+    return res.status(400).json({ error: 'Approved Event Poster upload applies only to Event NFAs.' });
+  }
+  if (nfa.status !== 'approved') {
+    return res.status(400).json({ error: 'Approved Event Poster can only be uploaded after the Event NFA receives final approval.' });
+  }
+
+  const user = req.user!;
+  const isCreator = nfa.created_by === user.id;
+  const isAdmin = ['super_admin', 'hod', 'deans_office'].includes(user.role);
+  if (!isCreator && !isAdmin) {
+    return res.status(403).json({ error: 'Forbidden: Only the Faculty Coordinator or authorized administrator can submit the approved poster.' });
+  }
+
+  uploadAttachment.single('poster')(req as any, res as any, async (err: any) => {
+    if (err) {
+      return res.status(400).json({ error: err.message || 'Poster upload failed' });
+    }
+    const file = req.file;
+    if (!file) {
+      return res.status(400).json({ error: 'No poster file uploaded (field name: "poster").' });
+    }
+
+    const fullPath = path.join(attachmentsDir, file.filename);
+    const validation = validateDiskFile(fullPath, file.originalname, ['image', 'pdf']);
+    if (!validation.valid) {
+      return res.status(400).json({ error: validation.error });
+    }
+
+    const fileBuffer = fs.readFileSync(fullPath);
+    const fileHash = crypto.createHash('sha256').update(fileBuffer).digest('hex');
+    const now = new Date().toISOString();
+
+    const posterAttachment: ApprovedPosterAttachment = {
+      file_id: uuid(),
+      original_filename: file.originalname,
+      storage_path: file.filename,
+      file_size: file.size,
+      file_hash: fileHash,
+      mime_type: file.mimetype || (validation.detectedType === 'pdf' ? 'application/pdf' : `image/${validation.detectedType}`),
+      uploaded_at: now,
+      uploaded_by: user.id,
+      uploaded_by_name: user.name,
+      version: ((nfa.poster_attachment?.version) || 0) + 1,
+    };
+
+    let updatedNfa!: typeof nfa;
+    await store.transact((db) => {
+      const target = db.nfas.find((x) => x.id === nfa.id);
+      if (!target) return;
+      target.poster_status = 'submitted';
+      target.poster_attachment = posterAttachment;
+      target.poster_submitted_at = now;
+      target.poster_submitted_by = user.id;
+      target.updated_at = now;
+      updatedNfa = target;
+
+      // Auto-sync poster to existing Activity Report annexure if report already exists
+      const existingReport = (db.event_activity_reports || []).find((r) => r.nfa_id === nfa.id);
+      if (existingReport) {
+        db.activity_report_annexures ||= [];
+        db.activity_report_annexures = db.activity_report_annexures.filter(
+          (a) => !(a.activity_report_id === existingReport.id && a.category === 'event_poster')
+        );
+        db.activity_report_annexures.push({
+          id: uuid(),
+          activity_report_id: existingReport.id,
+          nfa_id: nfa.id,
+          category: 'event_poster',
+          sub_label: 'Approved Event Poster (Auto-linked)',
+          caption: `Approved Event Poster — ${nfa.ref_no}`,
+          file_id: posterAttachment.file_id,
+          original_filename: posterAttachment.original_filename,
+          storage_path: posterAttachment.storage_path,
+          file_size: posterAttachment.file_size,
+          file_hash: posterAttachment.file_hash,
+          mime_type: posterAttachment.mime_type,
+          has_gps: null,
+          gps_latitude: null,
+          gps_longitude: null,
+          gps_status: 'not_applicable',
+          uploaded_by: user.id,
+          uploaded_at: now,
+        });
+      }
+
+      db.audit_logs.push({
+        id: uuid(),
+        entity_type: 'event_poster',
+        entity_id: nfa.id,
+        department_id: nfa.department_id,
+        old_amount: null,
+        new_amount: null,
+        difference: null,
+        changed_by: user.id,
+        role: user.role,
+        reason: `Approved event poster "${file.originalname}" (v${posterAttachment.version}) uploaded & submitted for NFA ${nfa.ref_no}. Approved NFA PDF unlocked.`,
+        source: 'portal',
+        approval_status: 'submitted',
+        created_at: now,
+      });
+    });
+
+    // Automatically trigger Media & IT Support notification (deduplicated by nfa_id + poster_hash)
+    const notifyResult = await dispatchMediaItPosterNotification({
+      nfa: updatedNfa,
+      posterHash: fileHash,
+      posterFilename: file.originalname,
+      posterStoragePath: file.filename,
+      posterBuffer: fileBuffer,
+      triggeredBy: user.id,
+    });
+
+    res.json({
+      success: true,
+      message: notifyResult.deduplicated
+        ? 'Approved event poster recorded. Media & IT Support was already notified for this exact poster.'
+        : 'Approved event poster submitted! Approved NFA PDF is now unlocked and Media & IT Support has been notified.',
+      poster_status: 'submitted',
+      poster_attachment: posterAttachment,
+      media_it_notification: {
+        id: notifyResult.notification.id,
+        deduplicated: notifyResult.deduplicated,
+        delivery_status: notifyResult.notification.delivery_status,
+        recipient_group: notifyResult.notification.recipient_group,
+        subject: notifyResult.notification.subject,
+        sent_at: notifyResult.notification.sent_at,
+        failure_reason: notifyResult.notification.failure_reason,
+      },
+    });
+  });
+});
+
+/** GET /api/nfas/:id/poster — Authorized download/view of submitted Approved Event Poster */
+nfasRouter.get('/:id/poster', (req: AuthedRequest, res) => {
+  const nfa = store.data.nfas.find((n) => n.id === req.params.id && !n.is_deleted);
+  if (!nfa) return res.status(404).json({ error: 'NFA not found' });
+
+  const user = req.user!;
+  const isCreator = nfa.created_by === user.id;
+  const isAuthorizedStaff = [
+    'super_admin', 'it_admin', 'director', 'dean', 'associate_dean', 'deans_office', 'finance', 'finance_head',
+  ].includes(user.role);
+  const isDeptHod = user.role === 'hod' && nfa.department_id === user.department_id;
+  if (!isCreator && !isAuthorizedStaff && !isDeptHod) {
+    return res.status(403).json({ error: 'Forbidden: You do not have permission to access this event poster.' });
+  }
+
+  if (!nfa.poster_attachment?.storage_path) {
+    return res.status(404).json({ error: 'Approved event poster has not been uploaded yet.' });
+  }
+
+  const fullPath = path.join(attachmentsDir, path.basename(nfa.poster_attachment.storage_path));
+  if (!fs.existsSync(fullPath)) {
+    return res.status(404).json({ error: 'Poster file not found on storage.' });
+  }
+
+  res.setHeader('Content-Type', nfa.poster_attachment.mime_type || 'application/octet-stream');
+  res.setHeader('Content-Disposition', `inline; filename="${path.basename(nfa.poster_attachment.original_filename || 'event_poster')}"`);
+  fs.createReadStream(fullPath).pipe(res);
+});
+
+/** GET /api/nfas/:id/media-it-status — View Media & IT Support notification & processing status */
+nfasRouter.get('/:id/media-it-status', (req: AuthedRequest, res) => {
+  const nfa = store.data.nfas.find((n) => n.id === req.params.id && !n.is_deleted);
+  if (!nfa) return res.status(404).json({ error: 'NFA not found' });
+
+  const user = req.user!;
+  const canView =
+    nfa.created_by === user.id ||
+    ['super_admin', 'it_admin', 'director', 'dean', 'associate_dean', 'deans_office'].includes(user.role) ||
+    (user.role === 'hod' && nfa.department_id === user.department_id);
+  if (!canView) {
+    return res.status(403).json({ error: 'Forbidden: Not authorized to view Media & IT status for this NFA.' });
+  }
+
+  const notifications = (store.data.media_it_notifications || []).filter((m) => m.nfa_id === nfa.id);
+  res.json({
+    nfa_id: nfa.id,
+    nfa_ref_no: nfa.ref_no,
+    poster_status: nfa.poster_status || 'not_required',
+    poster_attachment: nfa.poster_attachment || null,
+    media_it_status: nfa.media_it_status || 'not_sent',
+    media_it_processed_by: nfa.media_it_processed_by || null,
+    media_it_processed_by_name: nfa.media_it_processed_by_name || null,
+    media_it_processed_at: nfa.media_it_processed_at || null,
+    media_it_remarks: nfa.media_it_remarks || null,
+    notifications,
+  });
+});
+
+/** POST /api/nfas/:id/media-it-process — Media & IT records that the approved poster was reviewed/processed */
+nfasRouter.post(
+  '/:id/media-it-process',
+  requireRole('it_admin', 'super_admin', 'director', 'deans_office'),
+  async (req: AuthedRequest, res) => {
+    const nfa = store.data.nfas.find((n) => n.id === req.params.id && !n.is_deleted);
+    if (!nfa) return res.status(404).json({ error: 'NFA not found' });
+    if (nfa.poster_status !== 'submitted') {
+      return res.status(400).json({ error: 'Cannot record Media & IT processing before the approved event poster is submitted.' });
+    }
+
+    const { status, remarks } = req.body || {};
+    const targetStatus = status === 'in_review' ? 'in_review' : 'processed';
+    const now = new Date().toISOString();
+
+    await store.transact((db) => {
+      const target = db.nfas.find((x) => x.id === nfa.id);
+      if (!target) return;
+      target.media_it_status = targetStatus;
+      target.media_it_processed_by = req.user!.id;
+      target.media_it_processed_by_name = req.user!.name;
+      target.media_it_processed_at = now;
+      target.media_it_remarks = remarks ? String(remarks).trim() : (targetStatus === 'processed' ? 'Published across ESPRO, Digital Displays, and CHRIST Website' : 'Under review by Media & IT');
+      target.updated_at = now;
+
+      db.audit_logs.push({
+        id: uuid(),
+        entity_type: 'media_it_notification',
+        entity_id: nfa.id,
+        department_id: nfa.department_id,
+        old_amount: null,
+        new_amount: null,
+        difference: null,
+        changed_by: req.user!.id,
+        role: req.user!.role,
+        reason: `Media & IT Support marked poster as ${targetStatus.toUpperCase()} for NFA ${nfa.ref_no}: ${target.media_it_remarks}`,
+        source: 'portal',
+        approval_status: targetStatus,
+        created_at: now,
+      });
+    });
+
+    res.json({
+      success: true,
+      media_it_status: targetStatus,
+      media_it_processed_by: req.user!.id,
+      media_it_processed_by_name: req.user!.name,
+      media_it_processed_at: now,
+    });
+  }
+);
+
+/** POST /api/nfas/:id/media-it-retry — Retry failed Media & IT notification (Admin / IT Admin) */
+nfasRouter.post(
+  '/:id/media-it-retry',
+  requireRole('super_admin', 'it_admin'),
+  async (req: AuthedRequest, res) => {
+    const nfa = store.data.nfas.find((n) => n.id === req.params.id && !n.is_deleted);
+    if (!nfa) return res.status(404).json({ error: 'NFA not found' });
+    if (!nfa.poster_attachment) {
+      return res.status(400).json({ error: 'No approved poster uploaded for this NFA.' });
+    }
+
+    const latestFailed = (store.data.media_it_notifications || []).find(
+      (m) => m.nfa_id === nfa.id && m.delivery_status === 'failed'
+    );
+
+    const result = await dispatchMediaItPosterNotification({
+      nfa,
+      posterHash: nfa.poster_attachment.file_hash,
+      posterFilename: nfa.poster_attachment.original_filename,
+      posterStoragePath: nfa.poster_attachment.storage_path,
+      triggeredBy: req.user!.id,
+      forceRetryId: latestFailed?.id,
+    });
+
+    res.json({ success: true, ...result });
+  }
+);

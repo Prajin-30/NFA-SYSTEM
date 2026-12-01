@@ -23,13 +23,13 @@
       --primary-light: #EAF2FF;
       --primary-glow: rgba(0, 61, 143, 0.18);
 
-      --accent: #D4AF37;
-      --gold-accent: #D4AF37;
-      --accent-hover: #bfa02e;
-      --accent-light: #fefcf3;
-      --accent-border: #e8d78d;
+      --accent: #003D8F;
+      --gold-accent: #003D8F;
+      --accent-hover: #1554A5;
+      --accent-light: #EAF2FF;
+      --accent-border: #BFDBFE;
 
-      --page-background: #F5F7FA;
+      --page-background: #F8FAFC;
       --section-bg: #F8FAFC;
       --bg: #FFFFFF;
       --card: #FFFFFF;
@@ -80,10 +80,12 @@
     header {
       background: var(--dark-blue);
       color: #ffffff;
-      padding: 12px 32px;
+      padding: 12px 24px;
       display: flex;
       justify-content: space-between;
       align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
       border-bottom: 2px solid var(--accent);
       position: sticky;
       top: 0;
@@ -137,12 +139,19 @@
 
     .user-pill .role-tag {
       background: var(--accent);
-      color: #0F172A;
+      color: #FFFFFF;
       font-weight: 700;
       font-size: 10px;
       padding: 2px 6px;
       border-radius: 10px;
       text-transform: uppercase;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
     }
 
     /* CONTAINER & GRID */
@@ -394,7 +403,7 @@
     /* PREDEFINED EVENT PARTICULARS GRID */
     .event-particulars-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
       gap: 10px;
       margin-top: 10px;
     }
@@ -485,7 +494,7 @@
     /* PURCHASE QUOTATIONS GRID */
     .quotations-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
       gap: 12px;
       margin-top: 10px;
     }
@@ -515,7 +524,7 @@
     /* SDG GRID */
     .sdg-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
       gap: 10px;
       margin-top: 10px;
     }
@@ -527,9 +536,12 @@
       padding: 10px 12px;
       font-size: 12.5px;
       font-weight: 500;
+      line-height: 1.4;
+      white-space: normal;
+      overflow-wrap: break-word;
       cursor: pointer;
       display: flex;
-      align-items: center;
+      align-items: flex-start;
       gap: 10px;
       transition: all 0.15s ease;
       user-select: none;
@@ -756,8 +768,19 @@
 
     .action-bar-buttons {
       display: flex;
-      gap: 10px;
+      gap: 8px;
       align-items: center;
+      flex-wrap: wrap;
+    }
+
+    @media (max-width: 520px) {
+      header { padding: 10px 12px; }
+      .brand img { height: 34px; }
+      .brand-title { font-size: 15px; }
+      .container { padding: 14px 10px 36px; }
+      .card { padding: 14px 12px; }
+      .action-bar { padding: 10px 12px; }
+      .action-bar-buttons button { flex: 1 1 auto; font-size: 12px; padding: 8px 10px; }
     }
 
     /* TOAST */
@@ -1026,37 +1049,66 @@
           
           <div class="grid3" style="margin-bottom:12px;">
             <div>
-              <label for="eventResourcePerson" class="field-label">Resource Person Name (Primary)</label>
-              <input id="eventResourcePerson" placeholder="Full name of speaker / trainer" />
+              <label for="eventActivityType" class="field-label">Type of Activity</label>
+              <select id="eventActivityType" onchange="hasUnsavedChanges=true;">
+                <option value="Workshop">Workshop</option>
+                <option value="Seminar">Seminar</option>
+                <option value="Conference">Conference</option>
+                <option value="Training">Training</option>
+                <option value="Events">Events</option>
+                <option value="Guest Lecture">Guest Lecture</option>
+                <option value="FDP / Symposium">FDP / Symposium</option>
+              </select>
             </div>
             <div>
-              <label for="eventDesignation" class="field-label">Designation</label>
-              <input id="eventDesignation" placeholder="e.g. Professor / Lead AI Engineer" />
+              <label for="eventDate" class="field-label">Event Start Date</label>
+              <input id="eventDate" type="date" onchange="hasUnsavedChanges=true;" />
             </div>
             <div>
-              <label for="eventOrganization" class="field-label">Organization / Institution</label>
-              <input id="eventOrganization" placeholder="Affiliated University or Corporate Entity" />
+              <label for="eventEndDate" class="field-label">Event End Date (If multi-day)</label>
+              <input id="eventEndDate" type="date" onchange="hasUnsavedChanges=true;" />
             </div>
           </div>
 
           <div class="grid3" style="margin-bottom:12px;">
             <div>
-              <label for="eventDate" class="field-label">Proposed Event Date</label>
-              <input id="eventDate" type="date" />
+              <label for="eventTime" class="field-label">Event Time</label>
+              <input id="eventTime" placeholder="e.g. 10:00 AM – 01:00 PM" oninput="hasUnsavedChanges=true;" />
             </div>
             <div>
               <label for="eventVenue" class="field-label">Venue / Location</label>
-              <input id="eventVenue" placeholder="e.g. Kengeri Auditorium / Lab 304" />
+              <input id="eventVenue" placeholder="e.g. Kengeri Auditorium / Lab 304" oninput="hasUnsavedChanges=true;" />
             </div>
             <div>
-              <label for="eventAudience" class="field-label">Target Audience / Est. Participants</label>
-              <input id="eventAudience" placeholder="e.g. 120 Students &amp; Faculty" />
+              <label for="eventCollaboration" class="field-label">Collaboration / Sponsor (if any)</label>
+              <input id="eventCollaboration" placeholder="e.g. IEEE Student Branch / Industry Partner" oninput="hasUnsavedChanges=true;" />
             </div>
           </div>
 
-          <div style="margin-bottom:12px;">
-            <label for="eventAdditionalInfo" class="field-label">Additional Relevant Information</label>
-            <textarea id="eventAdditionalInfo" rows="2" placeholder="Schedule highlights, session tracks, travel requirements, or hospitality arrangements..."></textarea>
+          <div class="grid3" style="margin-bottom:12px;">
+            <div>
+              <label for="eventResourcePerson" class="field-label">Resource Person Name (Primary)</label>
+              <input id="eventResourcePerson" placeholder="Full name of speaker / trainer" oninput="hasUnsavedChanges=true;" />
+            </div>
+            <div>
+              <label for="eventDesignation" class="field-label">Designation</label>
+              <input id="eventDesignation" placeholder="e.g. Professor / Lead AI Engineer" oninput="hasUnsavedChanges=true;" />
+            </div>
+            <div>
+              <label for="eventOrganization" class="field-label">Organization / Institution</label>
+              <input id="eventOrganization" placeholder="Affiliated University or Corporate Entity" oninput="hasUnsavedChanges=true;" />
+            </div>
+          </div>
+
+          <div class="grid2" style="margin-bottom:12px;">
+            <div>
+              <label for="eventAudience" class="field-label">Target Audience / Est. Participants</label>
+              <input id="eventAudience" placeholder="e.g. 120 Students &amp; Faculty" oninput="hasUnsavedChanges=true;" />
+            </div>
+            <div>
+              <label for="eventAdditionalInfo" class="field-label">Additional Relevant Information</label>
+              <input id="eventAdditionalInfo" placeholder="Schedule highlights, session tracks, travel or hospitality notes..." oninput="hasUnsavedChanges=true;" />
+            </div>
           </div>
 
           <!-- REVENUE GENERATION -->
@@ -1167,6 +1219,10 @@
         <div class="field-help" style="margin-bottom:12px;">Click relevant Sustainable Development Goals addressed by this initiative. Persisted across approvals and official document outputs:</div>
         
         <div id="sdgGridContainer" class="sdg-grid"></div>
+        <div id="sdgSelectedSummary" style="margin-top:12px;padding:10px 14px;background:#F8FAFC;border:1px solid #CBD5E1;border-radius:6px;font-size:12.5px;color:#334155;display:none;">
+          <strong style="color:var(--primary-blue);display:block;margin-bottom:6px;">Selected Sustainable Development Goals (Full Names):</strong>
+          <div id="sdgSelectedList" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+        </div>
       </div>
 
       <!-- EVENT ONLY - SECTION 5: RESOURCE PERSONS & HONORARIUM BANK DETAILS -->
@@ -1374,12 +1430,33 @@
       <!-- EVENT ONLY - SECTION 8: SUPPORTING DOCUMENTS & ATTACHMENTS -->
       <div id="eventDocsWrap" class="card">
         <div class="card-title">8. Supporting Documents &amp; Attachments</div>
-        <div class="field-help" style="margin-bottom:8px;">Upload optional event proposal note, brochure, schedule, or syllabus (PDF / Images, Max 10MB):</div>
-        <input type="file" id="eventProposalDoc" accept=".pdf,.png,.jpg,.jpeg" style="display:none;" onchange="uploadEventDoc(this.files[0])" />
-        <button type="button" class="secondary" style="font-size:12.5px;padding:8px 16px;" onclick="document.getElementById('eventProposalDoc').click()">
-          Upload Proposal Attachment
-        </button>
-        <div id="eventDocStatus" class="field-help" style="margin-top:6px;">No attachment selected</div>
+        <div class="field-help" style="margin-bottom:12px;">
+          Upload supporting documents for this event proposal: Event Proposal, Brochure, Schedule, Syllabus, or Other Supporting Documents (PDF / JPG / PNG / XLSX, Max 10MB each).
+        </div>
+        <div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-bottom:12px;">
+          <div style="min-width:220px;">
+            <label for="eventDocType" class="field-label">Document Category</label>
+            <select id="eventDocType">
+              <option value="proposal">Event Proposal</option>
+              <option value="brochure">Brochure</option>
+              <option value="schedule">Schedule</option>
+              <option value="syllabus">Syllabus</option>
+              <option value="other">Other Supporting Document</option>
+            </select>
+          </div>
+          <div style="flex:1;min-width:200px;">
+            <label for="eventDocLabel" class="field-label">Document Label / Description (Optional)</label>
+            <input id="eventDocLabel" placeholder="e.g. Tentative Programme Schedule" />
+          </div>
+          <div>
+            <input type="file" id="eventProposalDoc" accept=".pdf,.png,.jpg,.jpeg,.xlsx,.xls" style="display:none;" onchange="uploadEventDoc(this.files[0])" />
+            <button type="button" class="secondary" style="font-size:12.5px;padding:9px 16px;" onclick="document.getElementById('eventProposalDoc').click()">
+              + Upload Supporting Document
+            </button>
+          </div>
+        </div>
+        <div id="eventDocStatus" class="field-help" style="margin-bottom:8px;">No supporting documents uploaded yet.</div>
+        <div id="eventSupportingDocsList" style="display:flex;flex-direction:column;gap:8px;"></div>
       </div>
     </form>
   </main>
@@ -1388,7 +1465,7 @@
   <div class="action-bar">
     <div class="action-bar-summary">
       Total Proposed: <strong id="barTotalText">₹0</strong>
-      <span id="barBudgetWarning" style="display:none;color:var(--danger);font-size:12px;margin-left:12px;font-weight:600;">⚠️ Requested amount exceeds available balance</span>
+      <span id="barBudgetWarning" style="display:none;color:var(--danger);font-size:12px;margin-left:12px;font-weight:600;">Notice: Requested amount exceeds available balance</span>
     </div>
     <div class="action-bar-buttons">
       <button type="button" class="secondary" onclick="handleClosePage()">Cancel</button>
@@ -1514,6 +1591,7 @@
     let quotationUploads = [null, null, null];
     let comparativeStatementUpload = null;
     let eventAttachmentUpload = null;
+    let eventSupportingDocs = [];
 
     function toast(msg) {
       const el = document.getElementById('toast');
@@ -1641,6 +1719,19 @@
 
     function updateSdgBadge() {
       document.getElementById('sdgCountBadge').textContent = 'Selected: ' + selectedSdgs.length + ' / 17';
+      const wrap = document.getElementById('sdgSelectedSummary');
+      const list = document.getElementById('sdgSelectedList');
+      if (wrap && list) {
+        if (selectedSdgs.length > 0) {
+          wrap.style.display = 'block';
+          list.innerHTML = selectedSdgs.map(s =>
+            `<span class="word-badge" style="background:var(--light-blue);color:var(--primary-blue);border:1px solid #BFDBFE;white-space:normal;">${escapeHtml(s)}</span>`
+          ).join('');
+        } else {
+          wrap.style.display = 'none';
+          list.innerHTML = '';
+        }
+      }
     }
 
     // ---------------- COORDINATES & BUDGETS ----------------
@@ -2085,6 +2176,9 @@
       rpCounter++;
       const id = 'rp_' + rpCounter;
       const container = document.getElementById('resourcePersonsList');
+      const hasBank = data.has_bank_details !== undefined
+        ? Boolean(data.has_bank_details)
+        : Boolean(data.masked_account_number || data.ifsc_code || (Number(data.honorarium_amount) > 0));
 
       const card = document.createElement('div');
       card.className = 'rp-card';
@@ -2097,17 +2191,17 @@
             <span style="display:inline-block;width:8px;height:8px;background:var(--primary-blue);border-radius:50%;"></span>
             <span class="rp-num-label">Resource Person #${container.children.length + 1}</span>
           </div>
-          <button type="button" class="danger" style="font-size:11.5px;padding:3px 10px;" onclick="removeResourcePersonCard('${id}')">✕ Remove</button>
+          <button type="button" class="danger" style="font-size:11.5px;padding:3px 10px;" onclick="removeResourcePersonCard('${id}')">Remove</button>
         </div>
 
-        <div class="rp-sec-title">1. Personal &amp; Institutional Credentials</div>
+        <div class="rp-sec-title">1. Personal, Academic &amp; Session Credentials</div>
         <div class="grid3" style="margin-bottom:10px;">
           <div>
             <label class="field-label">Full Name *</label>
             <input class="rp-name" placeholder="e.g. Dr. Jane Smith" value="${escapeHtml(data.resource_person_name || '')}" oninput="syncFirstResourcePersonToEvent(); hasUnsavedChanges=true;" required />
           </div>
           <div>
-            <label class="field-label">Designation *</label>
+            <label class="field-label">Title / Position (Designation) *</label>
             <input class="rp-designation" placeholder="e.g. Professor / Lead AI Scientist" value="${escapeHtml(data.designation || '')}" oninput="syncFirstResourcePersonToEvent(); hasUnsavedChanges=true;" required />
           </div>
           <div>
@@ -2116,49 +2210,69 @@
           </div>
         </div>
 
-        <div class="grid3" style="margin-bottom:12px;">
+        <div class="grid3" style="margin-bottom:10px;">
           <div>
-            <label class="field-label">Official Email Address *</label>
-            <input class="rp-email" type="email" placeholder="e.g. speaker@institution.ac.in" value="${escapeHtml(data.email || '')}" oninput="hasUnsavedChanges=true;" required />
+            <label class="field-label">Official Email Address</label>
+            <input class="rp-email" type="email" placeholder="e.g. speaker@institution.ac.in" value="${escapeHtml(data.email || '')}" oninput="hasUnsavedChanges=true;" />
           </div>
           <div>
-            <label class="field-label">Mobile Number *</label>
-            <input class="rp-mobile" placeholder="e.g. +91 9876543210" value="${escapeHtml(data.mobile || '')}" oninput="hasUnsavedChanges=true;" required />
+            <label class="field-label">Contact / Mobile Number</label>
+            <input class="rp-mobile" placeholder="e.g. +91 9876543210" value="${escapeHtml(data.mobile || '')}" oninput="hasUnsavedChanges=true;" />
           </div>
           <div>
-            <label class="field-label">Honorarium Amount (₹) *</label>
+            <label class="field-label">Honorarium Amount (₹) (0 if N/A)</label>
             <input class="rp-honorarium" type="number" min="0" step="any" placeholder="e.g. 5000" value="${escapeHtml(data.honorarium_amount !== undefined ? data.honorarium_amount : '')}" oninput="calculateRpHonorariumTotal()" style="font-weight:700;color:var(--primary-blue);" />
           </div>
         </div>
 
-        <div class="rp-sec-title">2. Banking Details (Encrypted at Rest with AES-256-GCM)</div>
-        <div class="grid3" style="margin-bottom:10px;">
+        <div class="grid2" style="margin-bottom:12px;">
           <div>
-            <label class="field-label">Account Holder Name *</label>
-            <input class="rp-holder" placeholder="Exact name as in bank account" value="${escapeHtml(data.account_holder_name || '')}" oninput="hasUnsavedChanges=true;" />
+            <label class="field-label">Presentation Title / Session Topic</label>
+            <input class="rp-presentation" placeholder="e.g. Generative AI Architectures in Higher Education" value="${escapeHtml(data.presentation_title || '')}" oninput="hasUnsavedChanges=true;" />
           </div>
           <div>
-            <label class="field-label">Bank Name *</label>
-            <input class="rp-bank" placeholder="e.g. State Bank of India / HDFC" value="${escapeHtml(data.bank_name || '')}" oninput="hasUnsavedChanges=true;" />
-          </div>
-          <div>
-            <label class="field-label">Bank Branch Name</label>
-            <input class="rp-branch" placeholder="e.g. Koramangala Branch, Bangalore" value="${escapeHtml(data.branch_name || '')}" oninput="hasUnsavedChanges=true;" />
+            <label class="field-label">Brief Profile / Biography</label>
+            <textarea class="rp-bio" rows="2" placeholder="Academic credentials, research specialization, industry experience..." oninput="hasUnsavedChanges=true;">${escapeHtml(data.profile_bio || '')}</textarea>
           </div>
         </div>
 
-        <div class="grid3">
-          <div>
-            <label class="field-label">IFSC Code (11 Chars) *</label>
-            <input class="rp-ifsc" style="text-transform:uppercase;font-family:monospace;" placeholder="e.g. SBIN0001234" maxlength="11" value="${escapeHtml(data.ifsc_code || '')}" oninput="hasUnsavedChanges=true;" />
+        <div class="rp-sec-title" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+          <span>2. Banking Details (Encrypted with AES-256-GCM — Optional when N/A)</span>
+          <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--primary-blue);cursor:pointer;text-transform:none;">
+            <input type="checkbox" class="rp-has-bank" ${hasBank ? 'checked' : ''} onchange="toggleRpBankSection('${id}', this.checked)" />
+            <span>Bank details applicable for this resource person</span>
+          </label>
+        </div>
+
+        <div id="${id}_bankWrap" style="${hasBank ? '' : 'display:none;'}">
+          <div class="grid3" style="margin-bottom:10px;">
+            <div>
+              <label class="field-label">Account Holder Name *</label>
+              <input class="rp-holder" placeholder="Exact name as in bank account" value="${escapeHtml(data.account_holder_name || '')}" oninput="hasUnsavedChanges=true;" />
+            </div>
+            <div>
+              <label class="field-label">Bank Name *</label>
+              <input class="rp-bank" placeholder="e.g. State Bank of India / HDFC" value="${escapeHtml(data.bank_name || '')}" oninput="hasUnsavedChanges=true;" />
+            </div>
+            <div>
+              <label class="field-label">Bank Branch Name</label>
+              <input class="rp-branch" placeholder="e.g. Koramangala Branch, Bangalore" value="${escapeHtml(data.branch_name || '')}" oninput="hasUnsavedChanges=true;" />
+            </div>
           </div>
-          <div>
-            <label class="field-label">${data.id ? ('Account No. (Blank keeps ' + escapeHtml(data.masked_account_number || 'saved') + ')') : 'Bank Account Number *'}</label>
-            <input class="rp-acct" type="password" placeholder="${data.id ? 'Enter only to change' : 'Bank account number'}" oninput="hasUnsavedChanges=true;" />
-          </div>
-          <div>
-            <label class="field-label">Confirm Account Number *</label>
-            <input class="rp-confirm-acct" type="password" placeholder="Re-enter bank account number" oninput="hasUnsavedChanges=true;" />
+
+          <div class="grid3">
+            <div>
+              <label class="field-label">IFSC Code (11 Chars) *</label>
+              <input class="rp-ifsc" style="text-transform:uppercase;font-family:monospace;" placeholder="e.g. SBIN0001234" maxlength="11" value="${escapeHtml(data.ifsc_code || '')}" oninput="hasUnsavedChanges=true;" />
+            </div>
+            <div>
+              <label class="field-label">${data.id && data.masked_account_number ? ('Account No. (Blank keeps ' + escapeHtml(data.masked_account_number) + ')') : 'Bank Account Number *'}</label>
+              <input class="rp-acct" type="password" placeholder="${data.id && data.masked_account_number ? 'Enter only to change' : 'Bank account number'}" oninput="hasUnsavedChanges=true;" />
+            </div>
+            <div>
+              <label class="field-label">Confirm Account Number *</label>
+              <input class="rp-confirm-acct" type="password" placeholder="Re-enter bank account number" oninput="hasUnsavedChanges=true;" />
+            </div>
           </div>
         </div>
       `;
@@ -2166,6 +2280,12 @@
       container.appendChild(card);
       renumberResourcePersons();
       calculateRpHonorariumTotal();
+    }
+
+    function toggleRpBankSection(cardId, enabled) {
+      hasUnsavedChanges = true;
+      const wrap = document.getElementById(cardId + '_bankWrap');
+      if (wrap) wrap.style.display = enabled ? 'block' : 'none';
     }
 
     function removeResourcePersonCard(id) {
@@ -2423,7 +2543,17 @@
     async function uploadEventDoc(file) {
       if (!file) return;
       const statusEl = document.getElementById('eventDocStatus');
-      statusEl.textContent = 'Uploading proposal attachment...';
+      const docTypeEl = document.getElementById('eventDocType');
+      const docLabelEl = document.getElementById('eventDocLabel');
+      const docType = docTypeEl ? docTypeEl.value : 'proposal';
+      const customLabel = docLabelEl ? docLabelEl.value.trim() : '';
+
+      if (file.size > 10 * 1024 * 1024) {
+        statusEl.textContent = 'Error: File exceeds the 10 MB limit.';
+        return toast('File size exceeds the 10 MB limit.');
+      }
+
+      statusEl.textContent = 'Uploading supporting document...';
       const fd = new FormData();
       fd.append('file', file);
 
@@ -2436,12 +2566,64 @@
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Upload failed');
         eventAttachmentUpload = data;
-        statusEl.innerHTML = '✓ Attachment uploaded: <strong>' + escapeHtml(file.name) + '</strong>';
-        toast('Event supporting document uploaded.');
+        eventSupportingDocs.push({
+          id: data.file_id,
+          doc_type: docType,
+          label: customLabel || docType.toUpperCase(),
+          file_id: data.file_id,
+          original_filename: data.original_filename || file.name,
+          file_path: data.file_path,
+          file_size: data.file_size || file.size,
+          file_hash: data.file_hash || '',
+          mime_type: data.mime_type || file.type,
+          uploaded_at: data.uploaded_at || new Date().toISOString()
+        });
+        if (docLabelEl) docLabelEl.value = '';
+        const fileInp = document.getElementById('eventProposalDoc');
+        if (fileInp) fileInp.value = '';
+        hasUnsavedChanges = true;
+        renderEventSupportingDocs();
+        toast('Supporting document uploaded.');
       } catch (err) {
         statusEl.textContent = 'Error: ' + err.message;
         toast(err.message);
       }
+    }
+
+    function renderEventSupportingDocs() {
+      const statusEl = document.getElementById('eventDocStatus');
+      const listEl = document.getElementById('eventSupportingDocsList');
+      if (!listEl) return;
+      const typeNames = {
+        proposal: 'Event Proposal',
+        brochure: 'Brochure',
+        schedule: 'Schedule',
+        syllabus: 'Syllabus',
+        other: 'Other Supporting Doc'
+      };
+      if (eventSupportingDocs.length === 0) {
+        if (statusEl) statusEl.textContent = 'No supporting documents uploaded yet.';
+        listEl.innerHTML = '';
+        return;
+      }
+      if (statusEl) statusEl.textContent = eventSupportingDocs.length + ' supporting document(s) attached.';
+      listEl.innerHTML = eventSupportingDocs.map((d, idx) => `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 12px;background:#F8FAFC;border:1px solid #CBD5E1;border-radius:6px;flex-wrap:wrap;">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span class="word-badge" style="background:var(--light-blue);color:var(--primary-blue);">${escapeHtml(typeNames[d.doc_type] || d.doc_type)}</span>
+            <strong style="font-size:12.5px;color:#0F172A;">${escapeHtml(d.original_filename)}</strong>
+            ${d.label && d.label.toLowerCase() !== (d.doc_type || '').toLowerCase() ? `<span style="font-size:12px;color:#475569;">(${escapeHtml(d.label)})</span>` : ''}
+            <span style="font-size:11.5px;color:#64748B;">${((d.file_size || 0) / 1024).toFixed(1)} KB</span>
+          </div>
+          <button type="button" class="danger" style="font-size:11.5px;padding:3px 9px;" onclick="removeEventSupportingDoc(${idx})">Remove</button>
+        </div>
+      `).join('');
+    }
+
+    function removeEventSupportingDoc(idx) {
+      hasUnsavedChanges = true;
+      eventSupportingDocs.splice(idx, 1);
+      renderEventSupportingDocs();
     }
 
     // ---------------- DRAFT LOAD & PERSISTENCE ----------------
@@ -2463,8 +2645,18 @@
         checkWordCount('nfaPoint3', 'p3Badge');
         checkWordCount('nfaPoint4', 'p4Badge');
 
-        // SDGs
-        selectedSdgs = nfa.sdgs ? nfa.sdgs.split(';').map(s => s.trim()).filter(Boolean) : [];
+        // SDGs (preserve exact full official names; NEVER split on internal commas inside SDG 9 / SDG 16)
+        const rawSdgs = nfa.sdgs ? nfa.sdgs.split(/(?:[;\n]+|,\s*(?=SDG\s*\d+))/i).map(s => s.trim()).filter(Boolean) : [];
+        selectedSdgs = rawSdgs.map(raw => {
+          const exact = SDG_LIST.find(item => item.toLowerCase() === raw.toLowerCase());
+          if (exact) return exact;
+          const m = raw.match(/sdg\s*(\d+)/i);
+          if (m) {
+            const byNum = SDG_LIST.find(item => item.startsWith('SDG ' + m[1] + ':'));
+            if (byNum) return byNum;
+          }
+          return raw;
+        }).filter((v, i, arr) => arr.indexOf(v) === i);
         renderSdgGrid();
 
         // Org type & department
@@ -2525,15 +2717,22 @@
             }
           }
         } else if (nfa.event_details) {
+          if (document.getElementById('eventActivityType')) document.getElementById('eventActivityType').value = nfa.event_details.activity_type || 'Workshop';
           document.getElementById('eventResourcePerson').value = nfa.event_details.resource_person_name || '';
           document.getElementById('eventDesignation').value = nfa.event_details.designation || '';
           document.getElementById('eventOrganization').value = nfa.event_details.organization || '';
           document.getElementById('eventDate').value = nfa.event_details.event_date || '';
+          if (document.getElementById('eventEndDate')) document.getElementById('eventEndDate').value = nfa.event_details.event_end_date || '';
+          if (document.getElementById('eventTime')) document.getElementById('eventTime').value = nfa.event_details.event_time || '';
           document.getElementById('eventVenue').value = nfa.event_details.venue || '';
+          if (document.getElementById('eventCollaboration')) document.getElementById('eventCollaboration').value = nfa.event_details.collaboration_sponsor || '';
+          if (document.getElementById('eventAudience')) document.getElementById('eventAudience').value = nfa.event_details.target_audience || '';
           document.getElementById('eventAdditionalInfo').value = nfa.event_details.additional_info || '';
           if (nfa.will_generate_revenue) {
             document.getElementById('revYes').checked = true;
           }
+          eventSupportingDocs = Array.isArray(nfa.supporting_documents) ? [...nfa.supporting_documents] : [];
+          renderEventSupportingDocs();
         }
 
         // Expenditure Items
@@ -2699,6 +2898,7 @@
 
       // Collect Resource Persons (for Event NFAs)
       const resourcePersons = [];
+      const seenBankAccounts = new Set();
       if (nfaType === 'event') {
         const rpCards = document.querySelectorAll('#resourcePersonsList .rp-card');
         for (const card of rpCards) {
@@ -2707,7 +2907,10 @@
           const org = card.querySelector('.rp-org').value.trim();
           const email = card.querySelector('.rp-email').value.trim();
           const mobile = card.querySelector('.rp-mobile').value.trim();
+          const presentation = card.querySelector('.rp-presentation')?.value?.trim() || '';
+          const bio = card.querySelector('.rp-bio')?.value?.trim() || '';
           const hon = parseFloat(card.querySelector('.rp-honorarium').value) || 0;
+          const hasBankChecked = card.querySelector('.rp-has-bank') ? card.querySelector('.rp-has-bank').checked : true;
 
           const holder = card.querySelector('.rp-holder').value.trim();
           const bank = card.querySelector('.rp-bank').value.trim();
@@ -2717,15 +2920,22 @@
           const conf = card.querySelector('.rp-confirm-acct').value.trim();
 
           if (name) {
-            if (andSubmit) {
+            if (hasBankChecked) {
               if (acct && acct !== conf) {
                 return toast('Bank account number and confirmation do not match for "' + name + '".');
               }
               if (acct && acct.length < 6) {
                 return toast('Invalid bank account number for "' + name + '": minimum 6 digits.');
               }
-              if (ifsc && !/^[A-Z]{4}0[A-Z0-9]{6}$/.test(ifsc)) {
+              if ((acct || andSubmit) && ifsc && !/^[A-Z]{4}0[A-Z0-9]{6}$/.test(ifsc)) {
                 return toast('Invalid IFSC Code "' + ifsc + '" for "' + name + '". Expected format: SBIN0001234.');
+              }
+              if (acct) {
+                const bankKey = acct.replace(/\s+/g, '') + '::' + ifsc;
+                if (seenBankAccounts.has(bankKey)) {
+                  return toast('Duplicate bank account number detected for "' + name + '". Each resource person must have their own distinct bank details.');
+                }
+                seenBankAccounts.add(bankKey);
               }
             }
             resourcePersons.push({
@@ -2735,13 +2945,16 @@
               organization: org,
               email: email,
               mobile: mobile,
+              presentation_title: presentation,
+              profile_bio: bio,
+              has_bank_details: hasBankChecked,
               honorarium_amount: hon,
-              account_holder_name: holder || name,
-              bank_name: bank,
-              branch_name: branch,
-              ifsc_code: ifsc,
-              account_number: acct || undefined,
-              confirm_account_number: conf || undefined
+              account_holder_name: hasBankChecked ? (holder || name) : '',
+              bank_name: hasBankChecked ? bank : '',
+              branch_name: hasBankChecked ? branch : '',
+              ifsc_code: hasBankChecked ? ifsc : '',
+              account_number: hasBankChecked ? (acct || undefined) : undefined,
+              confirm_account_number: hasBankChecked ? (conf || undefined) : undefined
             });
           }
         }
@@ -2812,11 +3025,16 @@
       const primaryOrg = document.getElementById('eventOrganization').value.trim() || (resourcePersons[0]?.organization || '');
 
       const eventDetails = nfaType === 'event' ? {
+        activity_type: document.getElementById('eventActivityType')?.value || 'Workshop',
         resource_person_name: primaryRpName,
         designation: primaryDesig,
         organization: primaryOrg,
         event_date: document.getElementById('eventDate').value.trim(),
+        event_end_date: document.getElementById('eventEndDate')?.value?.trim() || '',
+        event_time: document.getElementById('eventTime')?.value?.trim() || '',
         venue: document.getElementById('eventVenue').value.trim(),
+        collaboration_sponsor: document.getElementById('eventCollaboration')?.value?.trim() || '',
+        target_audience: document.getElementById('eventAudience')?.value?.trim() || '',
         additional_info: document.getElementById('eventAdditionalInfo').value.trim()
       } : undefined;
 
@@ -2847,6 +3065,7 @@
         purchase_details: purchaseDetails,
         quotations,
         comparative_statement: comparativeStatementUpload || undefined,
+        supporting_documents: nfaType === 'event' ? eventSupportingDocs : [],
         resource_person_bank_details: nfaType === 'event' ? resourcePersons : undefined,
         sdgs: selectedSdgs.join('; '),
         submitted_by_name: USER.name,

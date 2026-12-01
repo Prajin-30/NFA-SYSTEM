@@ -160,13 +160,50 @@ export interface NfaItem {
 }
 
 export interface EventDetails {
+  activity_type?: string; // Workshop / Seminar / Conference / Training / Events
   resource_person_name?: string;
   designation?: string;
   organization?: string;
   event_date?: string;
+  event_end_date?: string;
+  event_time?: string;
   venue?: string;
+  collaboration_sponsor?: string;
+  target_audience?: string;
   additional_info?: string;
 }
+
+export interface SupportingDocument {
+  id: string;
+  doc_type: 'proposal' | 'brochure' | 'schedule' | 'syllabus' | 'other';
+  label?: string;
+  file_id: string;
+  original_filename: string;
+  file_path: string;
+  file_size: number;
+  file_hash?: string;
+  mime_type?: string;
+  uploaded_at: string;
+}
+
+export interface ApprovedPosterAttachment {
+  file_id: string;
+  original_filename: string;
+  storage_path: string;
+  file_size: number;
+  file_hash: string;
+  mime_type: string;
+  uploaded_at: string;
+  uploaded_by: string;
+  uploaded_by_name?: string;
+  version?: number;
+}
+
+export type PosterStatus = 'not_required' | 'pending_upload' | 'submitted';
+export type MediaItProcessingStatus = 'not_sent' | 'notified' | 'in_review' | 'processed';
+export type EventCompletionStatus = 'not_started' | 'scheduled' | 'in_progress' | 'pending_verification' | 'completed' | 'cancelled';
+export type ActivityReportSubmissionStatus = 'not_started' | 'draft' | 'submitted' | 'returned';
+export type ActivityReportVerificationStatus = 'not_submitted' | 'pending' | 'verified' | 'returned';
 
 export interface PurchaseDetails {
   item_name?: string;
@@ -246,11 +283,25 @@ export interface Nfa {
   deleted_at?: string | null;
   // Event Revenue Generation & Completion
   will_generate_revenue?: boolean;
-  event_completion_status?: 'not_started' | 'scheduled' | 'completed' | 'cancelled';
+  event_completion_status?: EventCompletionStatus;
   event_completion_date?: string;
   event_completion_remarks?: string;
   event_completed_by?: string;
   event_completed_at?: string;
+  // Supporting Documents (Event Proposal, Brochure, Schedule, Syllabus, Other)
+  supporting_documents?: SupportingDocument[];
+  // Separate Lifecycle Statuses (never mixed with financial approval status)
+  poster_status?: PosterStatus;
+  poster_attachment?: ApprovedPosterAttachment | null;
+  poster_submitted_at?: string | null;
+  poster_submitted_by?: string | null;
+  media_it_status?: MediaItProcessingStatus;
+  media_it_processed_by?: string | null;
+  media_it_processed_by_name?: string | null;
+  media_it_processed_at?: string | null;
+  media_it_remarks?: string | null;
+  activity_report_status?: ActivityReportSubmissionStatus;
+  activity_report_verification_status?: ActivityReportVerificationStatus;
   // Multiple Resource Persons & Bank Details
   resource_person_bank_details?: ResourcePersonBankDetailDTO[];
   resource_persons?: ResourcePersonBankDetailDTO[];
@@ -304,7 +355,7 @@ export interface BudgetTransaction {
 
 export interface AuditLog {
   id: string;
-  entity_type: 'nfa' | 'project' | 'department_budget' | 'excel_sync' | 'user_account' | 'bank_detail' | 'purchase_invoice' | 'event_revenue';
+  entity_type: 'nfa' | 'project' | 'department_budget' | 'excel_sync' | 'user_account' | 'bank_detail' | 'purchase_invoice' | 'event_revenue' | 'event_poster' | 'media_it_notification' | 'activity_report';
   entity_id: string;
   department_id: string;
   old_amount: number | null;
@@ -461,15 +512,18 @@ export interface ResourcePersonBankDetail {
   organization?: string;
   email?: string;
   mobile?: string;
+  presentation_title?: string;
+  profile_bio?: string;
   honorarium_amount?: number;
-  // Banking Credentials (Encrypted at rest)
-  account_holder_name: string;
-  bank_name: string;
-  encrypted_account_number: string;
-  iv: string;
-  auth_tag: string;
-  masked_account_number: string;
-  ifsc_code: string;
+  has_bank_details?: boolean;
+  // Banking Credentials (Encrypted at rest — optional when honorarium/bank not applicable)
+  account_holder_name?: string;
+  bank_name?: string;
+  encrypted_account_number?: string;
+  iv?: string;
+  auth_tag?: string;
+  masked_account_number?: string;
+  ifsc_code?: string;
   branch_name?: string;
   remarks?: string;
   // Finance Honorarium Payment Tracking
@@ -493,12 +547,15 @@ export interface ResourcePersonBankDetailDTO {
   organization?: string;
   email?: string;
   mobile?: string;
+  presentation_title?: string;
+  profile_bio?: string;
   honorarium_amount?: number;
+  has_bank_details?: boolean;
   // Banking Details
-  account_holder_name: string;
-  bank_name: string;
-  masked_account_number: string;
-  ifsc_code: string;
+  account_holder_name?: string;
+  bank_name?: string;
+  masked_account_number?: string;
+  ifsc_code?: string;
   branch_name?: string;
   remarks?: string;
   // Payment Tracking
@@ -616,6 +673,140 @@ export interface EmergencyModeState {
   updated_at: string;
 }
 
+export interface MediaItNotification {
+  id: string;
+  nfa_id: string;
+  nfa_ref_no: string;
+  poster_hash: string;
+  recipient_group: string;
+  subject: string;
+  body_text: string;
+  body_html?: string;
+  poster_filename?: string;
+  poster_storage_path?: string;
+  delivery_status: 'queued' | 'sent' | 'delivered' | 'mock_delivered' | 'failed';
+  provider: string;
+  provider_message_id?: string | null;
+  retry_count: number;
+  failure_reason?: string | null;
+  queued_at: string;
+  sent_at?: string | null;
+  delivered_at?: string | null;
+  last_attempt_at?: string | null;
+  triggered_by?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ActivityReportResourcePerson {
+  id?: string;
+  name: string;
+  title_position: string;
+  organization: string;
+  presentation_title: string;
+  profile_bio?: string;
+  email?: string;
+  contact_no?: string;
+}
+
+export interface ActivityReportSdgAlignment {
+  goal_number: string;
+  description: string;
+  impact: string;
+}
+
+export interface ActivityReportHistoryEntry {
+  version: number;
+  action: 'draft_saved' | 'submitted' | 'verified' | 'returned';
+  actor_id: string;
+  actor_name: string;
+  actor_role: string;
+  remarks?: string;
+  timestamp: string;
+}
+
+export interface EventActivityReport {
+  id: string;
+  nfa_id: string;
+  nfa_ref_no: string;
+  department_id?: string | null;
+  school_id?: string | null;
+  financial_year_id?: string | null;
+  version: number;
+  submission_status: 'draft' | 'submitted' | 'returned';
+  verification_status: 'not_submitted' | 'pending' | 'verified' | 'returned';
+  school_name: string;
+  department_name: string;
+  activity_type: string;
+  activity_title: string;
+  event_dates: string;
+  event_time: string;
+  venue: string;
+  collaboration_sponsor: string;
+  resource_persons: ActivityReportResourcePerson[];
+  participant_types: string[]; // ['Student', 'Faculty', 'Research Scholar']
+  participant_counts: {
+    student?: number;
+    faculty?: number;
+    research_scholar?: number;
+  };
+  total_participants: number | null;
+  sdg_alignments: ActivityReportSdgAlignment[];
+  highlights: string[];
+  key_takeaways: string[];
+  activity_summary: string;
+  follow_up_plan: string;
+  rapporteur_name: string;
+  rapporteur_email: string;
+  rapporteur_contact: string;
+  rapporteur_signature?: string;
+  actual_completion_date?: string;
+  created_by: string;
+  submitted_by?: string | null;
+  submitted_at?: string | null;
+  verified_by?: string | null;
+  verified_by_name?: string | null;
+  verified_by_role?: string | null;
+  verified_at?: string | null;
+  verification_remarks?: string | null;
+  return_reason?: string | null;
+  submission_history: ActivityReportHistoryEntry[];
+  created_at: string;
+  updated_at: string;
+}
+
+export type AnnexureCategory =
+  | 'speaker_profile'
+  | 'geotagged_photo'
+  | 'event_poster'
+  | 'attendance_list'
+  | 'feedback_analysis'
+  | 'impact_analysis'
+  | 'supporting_document';
+
+export interface ActivityReportAnnexure {
+  id: string;
+  activity_report_id: string;
+  nfa_id: string;
+  category: AnnexureCategory;
+  sub_label?: string;
+  caption?: string;
+  file_id: string;
+  original_filename: string;
+  storage_path: string;
+  file_size: number;
+  file_hash?: string;
+  mime_type: string;
+  has_gps?: boolean | null;
+  gps_latitude?: number | null;
+  gps_longitude?: number | null;
+  gps_status?: 'verified_gps' | 'missing_gps' | 'not_applicable' | null;
+  camera_model?: string | null;
+  captured_at?: string | null;
+  uploaded_by?: string | null;
+  uploaded_at: string;
+}
+
 export interface DB {
   users: User[];
   departments: Department[];
@@ -639,6 +830,9 @@ export interface DB {
   purchase_invoices?: PurchaseInvoice[];
   event_revenues?: EventRevenue[];
   event_revenue_reminders?: EventRevenueReminder[];
+  media_it_notifications?: MediaItNotification[];
+  event_activity_reports?: EventActivityReport[];
+  activity_report_annexures?: ActivityReportAnnexure[];
   revoked_tokens?: { token_hash: string; expires_at: number }[];
   user_mfa_settings?: UserMfaSetting[];
   security_audit_logs?: SecurityAuditLog[];

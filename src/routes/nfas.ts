@@ -29,6 +29,7 @@ import {
   validateIfsc,
 } from '../lib/encryption.js';
 import type {
+  Nfa,
   NfaStatus,
   Role,
   ResourcePersonBankDetail,
@@ -141,13 +142,127 @@ nfasRouter.post('/upload-attachment', (req: AuthedRequest, res) => {
   });
 });
 
-/** GET /api/nfas/attachment-preview/:filename — Preview uploaded file */
+/**
+ * Centralized Backend Authorization Guard for Official Approved NFA PDF Access.
+ * Enforces:
+ *  - Draft privacy (only creator)
+ *  - Faculty ownership (only own NFAs)
+ *  - HOD / IT Admin department scope
+ *  - Dean / Associate Dean / Dean's Office school scope
+ *  - MANDATORY EVENT POSTER GATE: For Faculty accessing an Approved Event NFA,
+ *    poster_status MUST be 'submitted' (blocks 'pending_upload', 'not_required', or unset).
+ *  - Purchase NFAs and authorized institutional Admins/Executives retain existing RBAC access.
+ */
+function authorizeOfficialNfaPdfAccess(
+  nfa: Nfa,
+  user?: AuthedRequest['user']
+): { allowed: true } | { allowed: false; status: number; body: Record<string, any> } {
+  if (!user) {
+    return { allowed: false, status: 401, body: { error: 'Authentication required' } };
+  }
+  const { role, id, department_id } = user;
+
+  // 1. Strict Draft Privacy
+  if (nfa.status === 'draft' && nfa.created_by !== id) {
+    return {
+      allowed: false,
+      status: 403,
+      body: { error: 'Forbidden: Draft NFAs are private to their creator until submitted for approval' },
+    };
+  }
+
+  // 2. Role & Organizational Scope Checks
+  if (role === 'faculty' && nfa.created_by !== id) {
+    return {
+      allowed: false,
+      status: 403,
+      body: { error: 'You are only authorized to download your own NFAs' },
+    };
+  }
+  if ((role === 'hod' || role === 'it_admin') && nfa.department_id !== department_id) {
+    return {
+      allowed: false,
+      status: 403,
+      body: { error: 'You can only download NFAs from your own department' },
+    };
+  }
+  if (['dean', 'associate_dean', 'deans_office'].includes(role) && user.school) {
+    const deanSchool = store.getSchool(user.school);
+    const dept = store.getDepartment(nfa.department_id);
+    if (deanSchool && dept?.school_id && dept.school_id !== deanSchool.id) {
+      return {
+        allowed: false,
+        status: 403,
+        body: { error: 'You can only download NFAs from departments in your authorized School' },
+      };
+    }
+  }
+
+  // 3. Mandatory Post-Approval Event Poster Gate for Faculty (blocks ANY poster_status !== 'submitted')
+  const isEventNfa = (nfa.nfa_type || 'event') === 'event';
+  if (role === 'faculty' && isEventNfa && nfa.status === 'approved' && nfa.poster_status !== 'submitted') {
+    return {
+      allowed: false,
+      status: 403,
+      body: {
+        error: 'Approved Event Poster must be uploaded and submitted before viewing or downloading the Official Approved NFA PDF.',
+        code: 'POSTER_REQUIRED',
+        poster_status: nfa.poster_status || 'pending_upload',
+      },
+    };
+  }
+
+  return { allowed: true };
+}
+
+function setProtectedDocumentHeaders(res: any) {
+  res.setHeader('Cache-Control', 'private, no-store, no-cache, must-revalidate');
+  res.setHeader('Pragma', 'no-cache');
+  res.setHeader('Expires', '0');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+}
+
+/** GET /api/nfas/attachment-preview/:filename — Authorized preview of uploaded file */
 nfasRouter.get('/attachment-preview/:filename', (req: AuthedRequest, res) => {
+  setProtectedDocumentHeaders(res);
   const safeBase = path.basename(req.params.filename);
   const fullPath = path.join(attachmentsDir, safeBase);
 
   if (!fs.existsSync(fullPath)) {
     return res.status(404).json({ error: 'Attachment file not found' });
+  }
+
+  // Enforce ownership & RBAC by resolving which NFA owns this stored file
+  const ownerNfa = store.data.nfas.find((n) => {
+    if (n.is_deleted) return false;
+    if (n.poster_attachment?.storage_path && path.basename(n.poster_attachment.storage_path) === safeBase) return true;
+    if ((n.quotations || []).some((q) => q.file_path && path.basename(q.file_path) === safeBase)) return true;
+    if (n.comparative_statement?.file_path && path.basename(n.comparative_statement.file_path) === safeBase) return true;
+    if ((n.supporting_documents || []).some((d) => d.file_path && path.basename(d.file_path) === safeBase)) return true;
+    return false;
+  });
+
+  if (ownerNfa && req.user) {
+    const u = req.user;
+    const isCreator = ownerNfa.created_by === u.id;
+    const isSenior = ['super_admin', 'director', 'finance', 'finance_head', 'it_admin'].includes(u.role);
+    const isDean = ['dean', 'associate_dean', 'deans_office'].includes(u.role);
+    const isSameDept = ownerNfa.department_id === u.department_id;
+    if (ownerNfa.status === 'draft' && !isCreator) {
+      return res.status(403).json({ error: 'Forbidden: Draft attachments are private to their creator' });
+    }
+    if (u.role === 'faculty' && !isCreator) {
+      return res.status(403).json({ error: 'Forbidden: You are only authorized to access your own NFA attachments' });
+    }
+    if (u.role === 'hod' && !isSameDept) {
+      return res.status(403).json({ error: 'Forbidden: You can only access attachments from your own department' });
+    }
+    if (!isCreator && !isSenior && !isDean && !isSameDept) {
+      return res.status(403).json({ error: 'Forbidden: Not authorized to access this attachment' });
+    }
+  } else if (req.user && req.user.role === 'faculty') {
+    // Unmapped/orphan file in storage: deny arbitrary faculty filename probing
+    return res.status(403).json({ error: 'Forbidden: Direct filename access is restricted to authorized document owners' });
   }
 
   const ext = path.extname(safeBase).toLowerCase();
@@ -746,40 +861,13 @@ nfasRouter.get('/:id', (req: AuthedRequest, res) => {
 
 /** GET /api/nfas/:id/pdf */
 nfasRouter.get('/:id/pdf', (req: AuthedRequest, res) => {
+  setProtectedDocumentHeaders(res);
   const nfa = store.data.nfas.find((n) => n.id === req.params.id && !n.is_deleted);
   if (!nfa) return res.status(404).json({ error: 'NFA not found' });
-  if (req.user) {
-    const { role, id, department_id } = req.user;
-    // Strict Draft Privacy: Unsubmitted draft NFAs cannot be downloaded by non-creators (even super_admin)
-    if (nfa.status === 'draft' && nfa.created_by !== id) {
-      return res.status(403).json({ error: 'Forbidden: Draft NFAs are private to their creator until submitted for approval' });
-    }
-    if (role === 'faculty' && nfa.created_by !== id) {
-      return res.status(403).json({ error: 'You are only authorized to download your own NFAs' });
-    }
-    if ((role === 'hod' || role === 'it_admin') && nfa.department_id !== department_id) {
-      return res.status(403).json({ error: 'You can only download NFAs from your own department' });
-    }
-    if (['dean', 'associate_dean', 'deans_office'].includes(role) && req.user.school) {
-      const deanSchool = store.getSchool(req.user.school);
-      const dept = store.getDepartment(nfa.department_id);
-      if (deanSchool && dept?.school_id && dept.school_id !== deanSchool.id) {
-        return res.status(403).json({ error: 'You can only download NFAs from departments in your authorized School' });
-      }
-    }
-  }
 
-  // Phase 4 Backend Enforcement: Approved Event NFA PDF download restriction until Approved Event Poster is submitted
-  if (
-    nfa.nfa_type === 'event' &&
-    nfa.status === 'approved' &&
-    nfa.poster_status === 'pending_upload'
-  ) {
-    return res.status(403).json({
-      error: 'Approved Event Poster must be uploaded and submitted before viewing or downloading the approved NFA PDF.',
-      code: 'POSTER_REQUIRED',
-      poster_status: nfa.poster_status,
-    });
+  const authCheck = authorizeOfficialNfaPdfAccess(nfa, req.user);
+  if (authCheck.allowed === false) {
+    return res.status(authCheck.status).json(authCheck.body);
   }
   const dept = store.data.departments.find((d) => d.id === nfa.department_id) || {
     id: nfa.department_id,
@@ -2864,6 +2952,7 @@ nfasRouter.get('/:id/poster', (req: AuthedRequest, res) => {
     return res.status(404).json({ error: 'Poster file not found on storage.' });
   }
 
+  setProtectedDocumentHeaders(res);
   res.setHeader('Content-Type', nfa.poster_attachment.mime_type || 'application/octet-stream');
   res.setHeader('Content-Disposition', `inline; filename="${path.basename(nfa.poster_attachment.original_filename || 'event_poster')}"`);
   fs.createReadStream(fullPath).pipe(res);

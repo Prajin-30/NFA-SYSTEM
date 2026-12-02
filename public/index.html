@@ -9402,9 +9402,9 @@
         ` : ''}
       </div>
 
-      ${n.status === 'approved' ? (() => {
-        const posterPending = n.poster_status === 'pending_upload';
+      ${n.status === 'approved' && (n.nfa_type || 'event') === 'event' ? (() => {
         const posterSubmitted = n.poster_status === 'submitted';
+        const posterPending = !posterSubmitted;
         const canUploadPoster = isOwner || ['super_admin', 'hod', 'deans_office'].includes(USER.role);
         const canProcessMedia = ['it_admin', 'super_admin', 'director', 'deans_office'].includes(USER.role);
         const latestMediaNotif = Array.isArray(n.media_it_notifications) && n.media_it_notifications.length > 0 ? n.media_it_notifications[0] : null;
@@ -9634,8 +9634,8 @@
 
     <div class="row" style="margin-top:24px;justify-content:space-between">
       <div class="row">
-        ${n.nfa_type === 'event' && n.status === 'approved' && n.poster_status === 'pending_upload'
-          ? `<button class="secondary" disabled title="Upload and submit Approved Event Poster above to unlock PDF" style="opacity:0.65;cursor:not-allowed;">Upload Poster to Unlock PDF</button>`
+        ${USER.role === 'faculty' && (n.nfa_type || 'event') === 'event' && n.status === 'approved' && n.poster_status !== 'submitted'
+          ? `<button class="secondary" disabled title="Upload and submit Approved Event Poster above to unlock Official Approved NFA PDF" style="opacity:0.65;cursor:not-allowed;">Upload Poster to Unlock PDF</button>`
           : `<button class="secondary" onclick="downloadPdf('${n.id}')">Download Official PDF</button>`}
         ${canEdit ? `<button class="secondary" onclick="editNfaModal('${n.id}')">Edit Details</button>` : ''}
         ${canDeleteNfa ? `<button class="danger" type="button" onclick="confirmDeleteNfa('${n.id}', '${n.status}')">Delete NFA</button>` : ''}

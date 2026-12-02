@@ -705,13 +705,18 @@ async function run() {
 
     const previewPdf = await httpCall(port, 'GET', `/api/activity-reports/nfa/${nfaId}/pdf?inline=1`, facTok);
     const downloadPdf = await httpCall(port, 'GET', `/api/activity-reports/nfa/${nfaId}/pdf`, facTok);
-    const stripFontTag = (b: Buffer) => b.toString('latin1').replace(/[A-Z]{6}\+/g, 'SUBSET+');
+    const stripPdfVolatile = (b: Buffer) =>
+      b
+        .toString('latin1')
+        .replace(/[A-Z]{6}\+/g, 'SUBSET+')
+        .replace(/\/ID\s*\[[^\]]+\]/g, '/ID [FIXED]')
+        .replace(/\/CreationDate\s*\([^)]+\)/g, '/CreationDate (FIXED)');
     assert(
       previewPdf.status === 200 &&
         downloadPdf.status === 200 &&
         previewPdf.buffer.subarray(0, 5).toString('ascii') === '%PDF-' &&
         previewPdf.buffer.length === downloadPdf.buffer.length &&
-        stripFontTag(previewPdf.buffer) === stripFontTag(downloadPdf.buffer),
+        stripPdfVolatile(previewPdf.buffer) === stripPdfVolatile(downloadPdf.buffer),
       'Activity Report Preview PDF and Download PDF are 100% identical (exact length & content)',
       `${downloadPdf.buffer.length} bytes`
     );

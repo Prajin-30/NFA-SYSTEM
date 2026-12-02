@@ -743,6 +743,72 @@ function generateUniqueNfaRefNo(db: any, departmentId: string, financialYearId: 
   return candidate;
 }
 
+/**
+ * GET /api/nfas/department/submitted-posters
+ * Returns ONLY successfully submitted Approved Event Posters scoped strictly by authoritative DB department for HODs.
+ * Never trusts client-supplied department_id for HOD role and never returns pending/unsubmitted posters.
+ */
+nfasRouter.get(
+  '/department/submitted-posters',
+  requireRole('hod', 'super_admin', 'it_admin', 'director', 'dean', 'associate_dean', 'deans_office'),
+  (req: AuthedRequest, res) => {
+    setProtectedDocumentHeaders(res);
+    const user = req.user!;
+    const dbUser = store.data.users.find((u) => u.id === user.id);
+    const trustedDeptId = dbUser?.department_id ?? user.department_id ?? null;
+
+    if (user.role === 'hod' && !trustedDeptId) {
+      return res.json([]);
+    }
+
+    const deptMap = new Map(store.data.departments.map((d) => [d.id, d]));
+    const userMap = new Map(store.data.users.map((u) => [u.id, u.name]));
+
+    let list = store.data.nfas.filter((n) => {
+      if (n.is_deleted) return false;
+      if (String(n.nfa_type || 'event').trim().toLowerCase() !== 'event') return false;
+      if (String(n.status || '').trim().toLowerCase() !== 'approved') return false;
+      if (String(n.poster_status || '').trim().toLowerCase() !== 'submitted') return false;
+      if (!n.poster_attachment?.storage_path) return false;
+      return true;
+    });
+
+    if (user.role === 'hod') {
+      list = list.filter((n) => n.department_id === trustedDeptId);
+    } else if (['dean', 'associate_dean', 'deans_office'].includes(user.role) && user.school) {
+      const deanSchool = store.getSchool(user.school);
+      if (deanSchool) {
+        list = list.filter((n) => {
+          const d = deptMap.get(n.department_id);
+          return !d?.school_id || d.school_id === deanSchool.id;
+        });
+      }
+    }
+
+    const rows = list
+      .sort((a, b) => String(b.poster_submitted_at || b.updated_at || '').localeCompare(String(a.poster_submitted_at || a.updated_at || '')))
+      .map((n) => {
+        const d = deptMap.get(n.department_id);
+        return {
+          nfa_id: n.id,
+          ref_no: n.ref_no,
+          event_title: n.title,
+          faculty_name: userMap.get(n.created_by) || n.submitted_by_name || 'Faculty',
+          department_id: n.department_id,
+          department_code: d?.code || '',
+          department_name: d?.name || 'Department',
+          poster_filename: n.poster_attachment?.original_filename || 'event_poster',
+          poster_version: n.poster_attachment?.version || 1,
+          poster_submitted_at: n.poster_submitted_at || n.poster_attachment?.uploaded_at || null,
+          media_it_status: n.media_it_status || 'poster_received',
+          poster_url: `/api/nfas/${n.id}/poster`,
+        };
+      });
+
+    res.json(rows);
+  }
+);
+
 /** GET /api/nfas/next-ref — generate auto reference number */
 nfasRouter.get('/next-ref', (req: AuthedRequest, res) => {
   const deptId = String(req.query.department_id || req.user?.department_id || '');
@@ -2933,21 +2999,31 @@ nfasRouter.post('/:id/poster', (req: AuthedRequest, res) => {
 
 /** GET /api/nfas/:id/poster — Authorized download/view of submitted Approved Event Poster */
 nfasRouter.get('/:id/poster', (req: AuthedRequest, res) => {
+  setProtectedDocumentHeaders(res);
   const nfa = store.data.nfas.find((n) => n.id === req.params.id && !n.is_deleted);
   if (!nfa) return res.status(404).json({ error: 'NFA not found' });
 
   const user = req.user!;
+  const dbUser = store.data.users.find((u) => u.id === user.id);
+  const trustedDeptId = dbUser?.department_id ?? user.department_id ?? null;
+
   const isCreator = nfa.created_by === user.id;
   const isAuthorizedStaff = [
     'super_admin', 'it_admin', 'director', 'dean', 'associate_dean', 'deans_office', 'finance', 'finance_head',
   ].includes(user.role);
-  const isDeptHod = user.role === 'hod' && nfa.department_id === user.department_id;
-  if (!isCreator && !isAuthorizedStaff && !isDeptHod) {
+  const isMatchingDeptHod = user.role === 'hod' && Boolean(trustedDeptId) && nfa.department_id === trustedDeptId;
+
+  if (!isCreator && !isAuthorizedStaff && !isMatchingDeptHod) {
     return res.status(403).json({ error: 'Forbidden: You do not have permission to access this event poster.' });
   }
 
-  if (!nfa.poster_attachment?.storage_path) {
-    return res.status(404).json({ error: 'Approved event poster has not been uploaded yet.' });
+  // Strictly block access before successful poster submission (especially for HODs)
+  if (String(nfa.poster_status || '').trim().toLowerCase() !== 'submitted' || !nfa.poster_attachment?.storage_path) {
+    return res.status(403).json({
+      error: 'Approved event poster has not been submitted yet.',
+      code: 'POSTER_NOT_SUBMITTED',
+      poster_status: nfa.poster_status || 'pending_upload',
+    });
   }
 
   const fullPath = path.join(attachmentsDir, path.basename(nfa.poster_attachment.storage_path));
@@ -2955,9 +3031,9 @@ nfasRouter.get('/:id/poster', (req: AuthedRequest, res) => {
     return res.status(404).json({ error: 'Poster file not found on storage.' });
   }
 
-  setProtectedDocumentHeaders(res);
+  const disposition = req.query.download === '1' || req.query.download === 'true' ? 'attachment' : 'inline';
   res.setHeader('Content-Type', nfa.poster_attachment.mime_type || 'application/octet-stream');
-  res.setHeader('Content-Disposition', `inline; filename="${path.basename(nfa.poster_attachment.original_filename || 'event_poster')}"`);
+  res.setHeader('Content-Disposition', `${disposition}; filename="${path.basename(nfa.poster_attachment.original_filename || 'event_poster')}"`);
   fs.createReadStream(fullPath).pipe(res);
 });
 

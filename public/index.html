@@ -5285,7 +5285,69 @@
       });
 
       html += `</div>`;
+      if (USER.role === 'hod') {
+        html += `<div id="hodSubmittedPostersSection" style="margin-top:20px;"></div>`;
+      }
       main.innerHTML = html;
+      if (USER.role === 'hod') {
+        loadHodSubmittedPostersCard();
+      }
+    }
+
+    async function loadHodSubmittedPostersCard() {
+      const mount = document.getElementById('hodSubmittedPostersSection');
+      if (!mount || USER.role !== 'hod') return;
+      try {
+        const posters = await api('/nfas/department/submitted-posters');
+        if (!document.getElementById('hodSubmittedPostersSection')) return;
+        const rows = Array.isArray(posters) ? posters : [];
+        mount.innerHTML = `
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title" style="color:var(--primary-blue);">Department Submitted Event Posters</h2>
+                <div class="card-sub">Approved Event Posters submitted by faculty in your department (read &amp; download access enabled upon submission)</div>
+              </div>
+              <span class="badge b-approved">${rows.length} Submitted</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>NFA Reference</th>
+                    <th>Event Name</th>
+                    <th>Faculty Coordinator</th>
+                    <th>Department</th>
+                    <th>Submitted On</th>
+                    <th style="text-align:center;">Approved Poster</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${rows.length === 0 ? `
+                    <tr><td colspan="6" class="muted" style="text-align:center;padding:22px;">No submitted event posters for your department yet.</td></tr>
+                  ` : rows.map(p => `
+                    <tr>
+                      <td><strong>${escapeHtml(p.ref_no)}</strong></td>
+                      <td>${escapeHtml(p.event_title)}</td>
+                      <td>${escapeHtml(p.faculty_name)}</td>
+                      <td>${escapeHtml(p.department_name)} ${p.department_code ? `(${escapeHtml(p.department_code)})` : ''}</td>
+                      <td style="white-space:nowrap;">${p.poster_submitted_at ? new Date(p.poster_submitted_at).toLocaleString() : '—'} <span class="badge b-submitted" style="font-size:10px;margin-left:4px;">v${p.poster_version || 1}</span></td>
+                      <td style="text-align:center;white-space:nowrap;">
+                        <div style="display:inline-flex;gap:6px;flex-wrap:wrap;justify-content:center;">
+                          <button type="button" class="secondary" style="font-size:11.5px;padding:4px 10px;" onclick="openAuthorizedFile('/api/nfas/${p.nfa_id}/poster', '${escapeHtml(p.poster_filename)}')">Preview Poster</button>
+                          <button type="button" class="primary" style="font-size:11.5px;padding:4px 10px;" onclick="openProtectedDocument('/api/nfas/${p.nfa_id}/poster?download=1', '${escapeHtml(p.poster_filename)}', false)">Download</button>
+                        </div>
+                      </td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      } catch (e) {
+        mount.innerHTML = `<div class="card"><div class="muted" style="padding:12px;">Unable to load department submitted posters: ${escapeHtml(e.message || 'Error')}</div></div>`;
+      }
     }
 
     function setBudgetTypeFilter(filter) {

@@ -254,7 +254,7 @@
     html,
     body {
       max-width: 100%;
-      overflow-x: hidden;
+      overflow-x: clip;
     }
 
     body {
@@ -767,9 +767,48 @@
       }
     }
 
+    .reports-subtab-bar {
+      display: inline-flex;
+      gap: 4px;
+      background: #f1f5f9;
+      padding: 4px;
+      border-radius: 9px;
+      border: 1px solid #cbd5e1;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+
+    .reports-subtab-btn {
+      background: transparent;
+      color: #475569;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      padding: 8px 18px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: none;
+      transform: none;
+      cursor: pointer;
+    }
+
+    .reports-subtab-btn:hover {
+      background: #e2e8f0;
+      color: var(--primary-blue);
+      box-shadow: none;
+      transform: none;
+    }
+
+    .reports-subtab-btn.active {
+      background: var(--primary-blue);
+      color: #ffffff;
+      border-color: var(--primary-blue);
+      box-shadow: 0 1px 3px rgba(0, 61, 143, 0.22);
+      transform: none;
+    }
+
     .report-workspace-grid {
       display: grid;
-      grid-template-columns: 296px minmax(0, 1fr);
+      grid-template-columns: 300px minmax(0, 1fr);
       gap: 22px;
       align-items: start;
       width: 100%;
@@ -778,31 +817,63 @@
 
     .report-catalogue-sidebar {
       position: sticky;
-      top: calc(var(--header-nav-offset, 112px) + 12px);
-      max-height: calc(100vh - var(--header-nav-offset, 112px) - var(--footer-height, 38px) - 24px);
+      top: calc(var(--header-nav-offset, 112px) + 14px);
+      max-height: calc(100vh - var(--header-nav-offset, 112px) - var(--footer-height, 38px) - 28px);
       overflow-y: auto;
       overflow-x: hidden;
       overscroll-behavior: contain;
       background: #ffffff;
       border: 1px solid #cbd5e1;
+      border-top: 3px solid var(--primary-blue);
       border-radius: 10px;
-      padding: 14px 12px;
+      padding: 0;
       display: flex;
       flex-direction: column;
-      gap: 12px;
       scrollbar-width: thin;
-      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
       box-sizing: border-box;
+    }
+
+    .report-catalogue-header {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #f8fafc;
+      padding: 12px 14px;
+      border-bottom: 1px solid #e2e8f0;
     }
 
     .report-catalogue-title {
       font-size: 11.5px;
       font-weight: 700;
       color: var(--primary-blue);
-      padding-bottom: 8px;
-      border-bottom: 2px solid var(--light-blue);
       text-transform: uppercase;
       letter-spacing: 0.6px;
+    }
+
+    .report-catalogue-count {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--primary-blue);
+      background: var(--light-blue);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .report-catalogue-body {
+      padding: 10px 10px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .report-cat-group + .report-cat-group {
+      border-top: 1px solid #f1f5f9;
+      padding-top: 10px;
     }
 
     .report-cat-heading {
@@ -810,43 +881,51 @@
       font-weight: 700;
       color: #64748b;
       text-transform: uppercase;
-      letter-spacing: 0.5px;
-      padding: 4px 6px 5px;
+      letter-spacing: 0.55px;
+      padding: 2px 8px 6px;
     }
 
     .report-nav-btn {
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
       width: 100%;
       text-align: left;
-      padding: 9px 11px;
+      padding: 8px 10px 8px 12px;
       font-size: 12.5px;
       font-weight: 500;
-      border-radius: 7px;
-      line-height: 1.38;
+      border-radius: 6px;
+      line-height: 1.35;
       white-space: normal;
       word-break: normal;
       overflow-wrap: break-word;
       cursor: pointer;
-      background: #ffffff;
-      color: #1e293b;
-      border: 1px solid #e2e8f0;
+      background: transparent;
+      color: #334155;
+      border: 1px solid transparent;
       border-left: 3px solid transparent;
+      box-shadow: none;
+      transform: none;
       transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
     }
 
     .report-nav-btn:hover {
       background: #f1f5f9;
-      border-color: #cbd5e1;
+      border-color: #e2e8f0;
       border-left-color: #93c5fd;
       color: var(--primary-blue);
+      box-shadow: none;
+      transform: none;
     }
 
     .report-nav-btn.active {
-      background: var(--primary-blue);
-      color: #ffffff;
-      font-weight: 600;
-      border-color: var(--primary-blue);
-      border-left: 3px solid #002359;
-      box-shadow: 0 1px 2px rgba(0, 61, 143, 0.2);
+      background: #eaf2ff;
+      color: var(--primary-blue);
+      font-weight: 700;
+      border-color: #bfdbfe;
+      border-left: 4px solid var(--primary-blue);
+      box-shadow: none;
+      transform: none;
     }
 
     .report-main-panel {
@@ -6824,6 +6903,10 @@
       `;
 
       container.innerHTML = html;
+      const activeSidebarBtn = container.querySelector('.report-catalogue-sidebar .report-nav-btn.active');
+      if (activeSidebarBtn && typeof activeSidebarBtn.scrollIntoView === 'function') {
+        activeSidebarBtn.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      }
     }
 
     function showRevenueDetails(id) {
@@ -7006,6 +7089,10 @@
         </div>
       `;
       container.innerHTML = html;
+      const activeSidebarBtn = container.querySelector('.report-catalogue-sidebar .report-nav-btn.active');
+      if (activeSidebarBtn && typeof activeSidebarBtn.scrollIntoView === 'function') {
+        activeSidebarBtn.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      }
     }
 
     async function renderHonorariumDisbursements(container) {
@@ -7062,6 +7149,10 @@
         </div>
       `;
       container.innerHTML = html;
+      const activeSidebarBtn = container.querySelector('.report-catalogue-sidebar .report-nav-btn.active');
+      if (activeSidebarBtn && typeof activeSidebarBtn.scrollIntoView === 'function') {
+        activeSidebarBtn.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      }
     }
 
     async function openRecordRevenueModal() {
@@ -9317,28 +9408,40 @@
         const canUploadPoster = isOwner || ['super_admin', 'hod', 'deans_office'].includes(USER.role);
         const canProcessMedia = ['it_admin', 'super_admin', 'director', 'deans_office'].includes(USER.role);
         const latestMediaNotif = Array.isArray(n.media_it_notifications) && n.media_it_notifications.length > 0 ? n.media_it_notifications[0] : null;
+        const mediaHistory = Array.isArray(n.media_it_status_history) ? n.media_it_status_history : [];
+        const MEDIA_STAGES = [
+          { key: 'poster_received', label: 'Poster Received' },
+          { key: 'pending_media_review', label: 'Pending Media Review' },
+          { key: 'scheduled_espro', label: 'Scheduled for ESPRO' },
+          { key: 'scheduled_campus_displays', label: 'Scheduled for Campus Digital Displays' },
+          { key: 'website_publication_pending', label: 'Website Publication Pending' },
+          { key: 'completed', label: 'Completed' },
+        ];
+        const currentMediaStage = n.media_it_status === 'processed' ? 'completed' : (n.media_it_status === 'in_review' ? 'pending_media_review' : (n.media_it_status || 'not_sent'));
+        const currentMediaLabel = (MEDIA_STAGES.find(s => s.key === currentMediaStage)?.label) || currentMediaStage.replace(/_/g, ' ').toUpperCase();
+        const isMediaCompleted = currentMediaStage === 'completed' || n.media_it_status === 'processed';
         return `
-        <div class="card" style="padding:16px;margin:16px 0;background:${posterPending ? '#fffbeb' : '#f8fafc'};border:1.5px solid ${posterPending ? '#f59e0b' : '#cbd5e1'};border-radius:6px;">
+        <div class="card" style="padding:16px;margin:16px 0;background:${posterPending ? '#fffbeb' : '#f8fafc'};border:1.5px solid ${posterPending ? '#f59e0b' : '#cbd5e1'};border-radius:8px;">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
             <h4 style="margin:0;color:var(--primary-blue);font-size:14px;font-weight:700;">Approved Event Poster &amp; Media / IT Publicity Processing</h4>
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
-              <span class="badge ${posterSubmitted ? 'b-approved' : posterPending ? 'b-warning' : 'b-draft'}">Poster: ${posterSubmitted ? 'SUBMITTED' : posterPending ? 'UPLOAD REQUIRED' : 'NOT REQUIRED'}</span>
-              <span class="badge ${n.media_it_status === 'processed' ? 'b-approved' : n.media_it_status === 'notified' || n.media_it_status === 'in_review' ? 'b-submitted' : 'b-draft'}">Media &amp; IT: ${escapeHtml((n.media_it_status || 'not_sent').replace(/_/g, ' ').toUpperCase())}</span>
+              <span class="badge ${posterSubmitted ? 'b-approved' : posterPending ? 'b-warning' : 'b-draft'}">${posterSubmitted ? 'Poster: SUBMITTED' : posterPending ? 'Approved — Poster Submission Pending' : 'Poster: NOT REQUIRED'}</span>
+              <span class="badge ${isMediaCompleted ? 'b-approved' : currentMediaStage !== 'not_sent' ? 'b-submitted' : 'b-draft'}">Media &amp; IT: ${escapeHtml(currentMediaLabel)}</span>
             </div>
           </div>
           ${posterPending ? `
             <div style="font-size:13px;color:#92400e;margin-bottom:12px;line-height:1.5;">
-              <strong>Action Required:</strong> Upload and submit the Approved Event Poster to unlock the Approved NFA PDF download and automatically notify Media &amp; IT Support for publicity across <strong>ESPRO</strong>, <strong>Campus Digital Displays</strong>, and the <strong>Official CHRIST University Website</strong>.
+              <strong>Mandatory Post-Approval Step:</strong> Upload and submit the Approved Event Poster to unlock the Approved NFA PDF view/download and automatically notify Media &amp; IT Support for ESPRO, Campus Digital Displays, and Official CHRIST University Website publicity.
             </div>
           ` : ''}
           ${posterSubmitted && n.poster_attachment ? `
-            <div style="background:#ffffff;border:1px solid #e2e8f0;border-radius:6px;padding:12px;margin-bottom:10px;font-size:12.5px;">
+            <div style="background:#ffffff;border:1px solid #e2e8f0;border-radius:6px;padding:12px;margin-bottom:12px;font-size:12.5px;">
               <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
                 <div>
-                  <strong>Poster File:</strong> ${escapeHtml(n.poster_attachment.original_filename)} (v${n.poster_attachment.version || 1})
+                  <strong>Poster File:</strong> ${escapeHtml(n.poster_attachment.original_filename)} <span class="badge b-submitted" style="font-size:10.5px;margin-left:4px;">v${n.poster_attachment.version || 1}</span>
                   <div class="muted" style="font-size:11.5px;">Submitted on ${n.poster_submitted_at ? new Date(n.poster_submitted_at).toLocaleString() : '—'}</div>
                 </div>
-                <button type="button" class="secondary" style="font-size:12px;padding:5px 12px;" onclick="openAuthorizedFile('/api/nfas/${n.id}/poster', '${escapeHtml(n.poster_attachment.original_filename)}')">View Approved Poster</button>
+                <button type="button" class="secondary" style="font-size:12px;padding:5px 12px;" onclick="openAuthorizedFile('/api/nfas/${n.id}/poster', '${escapeHtml(n.poster_attachment.original_filename)}')">View / Download Poster</button>
               </div>
               ${latestMediaNotif ? `
                 <div style="margin-top:8px;padding-top:8px;border-top:1px dashed #e2e8f0;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
@@ -9353,25 +9456,41 @@
                   ` : ''}
                 </div>
               ` : ''}
-              ${n.media_it_processed_at ? `
-                <div style="margin-top:6px;font-size:12px;color:#166534;">
-                  Processed by <strong>${escapeHtml(n.media_it_processed_by_name || 'Media & IT')}</strong> on ${new Date(n.media_it_processed_at).toLocaleString()}${n.media_it_remarks ? ' — ' + escapeHtml(n.media_it_remarks) : ''}
+              ${mediaHistory.length > 0 ? `
+                <div style="margin-top:10px;padding-top:8px;border-top:1px solid #f1f5f9;">
+                  <div style="font-size:11px;font-weight:700;color:#475569;text-transform:uppercase;letter-spacing:0.4px;margin-bottom:6px;">Media &amp; IT Processing Audit Trail</div>
+                  ${mediaHistory.map(h => `
+                    <div style="font-size:11.5px;color:#334155;padding:3px 0;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                      <span><strong>${escapeHtml(h.label || h.status)}</strong> — ${escapeHtml(h.updated_by_name || 'Staff')}${h.remarks ? ' (' + escapeHtml(h.remarks) + ')' : ''}</span>
+                      <span class="muted">${h.timestamp ? new Date(h.timestamp).toLocaleString() : ''}</span>
+                    </div>
+                  `).join('')}
                 </div>
-              ` : ''}
+              ` : (n.media_it_processed_at ? `
+                <div style="margin-top:6px;font-size:12px;color:#166534;">
+                  Updated by <strong>${escapeHtml(n.media_it_processed_by_name || 'Media & IT')}</strong> on ${new Date(n.media_it_processed_at).toLocaleString()}${n.media_it_remarks ? ' — ' + escapeHtml(n.media_it_remarks) : ''}
+                </div>
+              ` : '')}
             </div>
           ` : ''}
           <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
             ${canUploadPoster ? `
-              <input type="file" id="nfaPosterFileInput_${n.id}" accept=".pdf,.png,.jpg,.jpeg" style="font-size:12px;max-width:260px;" />
+              <input type="file" id="nfaPosterFileInput_${n.id}" accept=".pdf,.png,.jpg,.jpeg" style="font-size:12px;max-width:260px;margin:0;" />
               <button type="button" class="primary" style="font-size:12.5px;padding:7px 14px;" onclick="uploadApprovedEventPoster('${n.id}')">
                 ${posterSubmitted ? 'Upload Revised Poster' : 'Upload &amp; Submit Approved Poster'}
               </button>
             ` : ''}
-            ${posterSubmitted && canProcessMedia && n.media_it_status !== 'processed' ? `
-              <button type="button" class="secondary" style="font-size:12px;padding:6px 12px;" onclick="markMediaItStatus('${n.id}', 'in_review')">Mark In Review</button>
-              <button type="button" class="green" style="font-size:12px;padding:6px 12px;" onclick="markMediaItStatus('${n.id}', 'processed')">Mark Poster Processed</button>
-            ` : ''}
           </div>
+          ${posterSubmitted && canProcessMedia ? `
+            <div style="margin-top:12px;padding-top:12px;border-top:1px solid #e2e8f0;display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+              <label for="mediaItStageSelect_${n.id}" style="font-size:11.5px;font-weight:700;color:#334155;margin:0;">Media &amp; IT Stage:</label>
+              <select id="mediaItStageSelect_${n.id}" style="width:auto;min-width:220px;height:36px;margin:0;padding:0 10px;font-size:12px;">
+                ${MEDIA_STAGES.map(st => `<option value="${st.key}" ${currentMediaStage === st.key ? 'selected' : ''}>${escapeHtml(st.label)}</option>`).join('')}
+              </select>
+              <input type="text" id="mediaItRemarksInput_${n.id}" placeholder="Remarks (ESPRO / Displays / Website)" style="flex:1;min-width:180px;height:36px;margin:0;padding:0 10px;font-size:12px;" />
+              <button type="button" class="green" style="font-size:12px;padding:7px 14px;white-space:nowrap;" onclick="submitMediaItStageUpdate('${n.id}')">Update Status</button>
+            </div>
+          ` : ''}
         </div>`;
       })() : ''}
     `}
@@ -11141,6 +11260,21 @@
       } catch (e) { toast(e.message); }
     }
 
+    async function submitMediaItStageUpdate(nfaId) {
+      const sel = document.getElementById('mediaItStageSelect_' + nfaId);
+      const rem = document.getElementById('mediaItRemarksInput_' + nfaId);
+      const status = sel ? sel.value : 'completed';
+      const remarks = rem ? rem.value.trim() : '';
+      try {
+        await api(`/nfas/${nfaId}/media-it-process`, {
+          method: 'POST',
+          body: { status, remarks }
+        });
+        toast('Media & IT processing status updated.');
+        openNfa(nfaId);
+      } catch (e) { toast(e.message); }
+    }
+
     async function markMediaItStatus(nfaId, status) {
       const remarks = prompt(
         status === 'processed'
@@ -11215,14 +11349,14 @@
       const isDean = ['dean', 'associate_dean', 'deans_office'].includes(USER.role);
 
       const subTabsHtml = `
-        <div class="row" style="gap:10px;margin-bottom:18px;border-bottom:2px solid #e2e8f0;padding-bottom:12px;">
-          <button class="${currentReportsAnalyticsSubTab === 'summary' ? 'primary' : 'secondary'}" style="font-weight:600;padding:8px 18px;" onclick="switchReportsAnalyticsTab('summary')">
+        <div class="reports-subtab-bar" role="tablist" aria-label="Reports & Analytics Sections">
+          <button type="button" role="tab" aria-selected="${currentReportsAnalyticsSubTab === 'summary'}" class="reports-subtab-btn ${currentReportsAnalyticsSubTab === 'summary' ? 'active' : ''}" onclick="switchReportsAnalyticsTab('summary')">
             Summary Generation
           </button>
-          <button class="${currentReportsAnalyticsSubTab === 'reports' ? 'primary' : 'secondary'}" style="font-weight:600;padding:8px 18px;" onclick="switchReportsAnalyticsTab('reports')">
-            Report Generation
+          <button type="button" role="tab" aria-selected="${currentReportsAnalyticsSubTab === 'reports'}" class="reports-subtab-btn ${currentReportsAnalyticsSubTab === 'reports' ? 'active' : ''}" onclick="switchReportsAnalyticsTab('reports')">
+            Report Generation (14 Reports)
           </button>
-          <button class="${currentReportsAnalyticsSubTab === 'excel' ? 'primary' : 'secondary'}" style="font-weight:600;padding:8px 18px;" onclick="switchReportsAnalyticsTab('excel')">
+          <button type="button" role="tab" aria-selected="${currentReportsAnalyticsSubTab === 'excel'}" class="reports-subtab-btn ${currentReportsAnalyticsSubTab === 'excel' ? 'active' : ''}" onclick="switchReportsAnalyticsTab('excel')">
             Excel Import / Export
           </button>
         </div>
@@ -11673,6 +11807,10 @@
       `;
 
       container.innerHTML = html;
+      const activeSidebarBtn = container.querySelector('.report-catalogue-sidebar .report-nav-btn.active');
+      if (activeSidebarBtn && typeof activeSidebarBtn.scrollIntoView === 'function') {
+        activeSidebarBtn.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      }
     }
 
     async function onSummaryScopeChange(scope) {
@@ -11848,28 +11986,33 @@
 
           <!-- 2-Column Institutional Report Workspace -->
           <div class="report-workspace-grid">
-            <!-- Left Column: Categorized Sticky Navigation Sidebar (Independent Scroll) -->
-            <nav class="report-catalogue-sidebar" aria-label="Report Catalogue">
-              <div class="report-catalogue-title">Report Catalogue (14)</div>
-              ${REPORT_CATEGORIES.map(cat => `
-                <div>
-                  <div class="report-cat-heading">${escapeHtml(cat)}</div>
-                  <div style="display:flex;flex-direction:column;gap:4px;">
-                    ${REPORT_DEFINITIONS.filter(r => r.category === cat).map(r => `
-                      <button
-                        type="button"
-                        data-rep="${r.id}"
-                        class="report-nav-btn ${currentSelectedReport === r.id ? 'active' : ''}"
-                        aria-current="${currentSelectedReport === r.id ? 'page' : 'false'}"
-                        onclick="selectReportType('${r.id}')"
-                      >
-                        ${escapeHtml(r.name)}
-                      </button>
-                    `).join('')}
+            <!-- Left Column: Categorized Sticky Navigation Sidebar (Independent Scroll, Isolated from Top Nav CSS) -->
+            <aside class="report-catalogue-sidebar" role="navigation" aria-label="Report Catalogue">
+              <div class="report-catalogue-header">
+                <span class="report-catalogue-title">Report Catalogue</span>
+                <span class="report-catalogue-count">${REPORT_DEFINITIONS.length} Reports</span>
+              </div>
+              <div class="report-catalogue-body">
+                ${REPORT_CATEGORIES.map(cat => `
+                  <div class="report-cat-group">
+                    <div class="report-cat-heading">${escapeHtml(cat)}</div>
+                    <div style="display:flex;flex-direction:column;gap:3px;">
+                      ${REPORT_DEFINITIONS.filter(r => r.category === cat).map(r => `
+                        <button
+                          type="button"
+                          data-rep="${r.id}"
+                          class="report-nav-btn ${currentSelectedReport === r.id ? 'active' : ''}"
+                          aria-current="${currentSelectedReport === r.id ? 'page' : 'false'}"
+                          onclick="selectReportType('${r.id}')"
+                        >
+                          ${escapeHtml(r.name)}
+                        </button>
+                      `).join('')}
+                    </div>
                   </div>
-                </div>
-              `).join('')}
-            </nav>
+                `).join('')}
+              </div>
+            </aside>
 
             <!-- Right Column: Active Report Workspace (Natural Page Scroll) -->
             <div class="report-main-panel">
@@ -11963,23 +12106,23 @@
                   </div>
 
                   ${currentSelectedReport === 'faculty_nfa' ? `
-                    <div style="display:flex;align-items:center;height:38px;padding-bottom:2px;">
-                      <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:#334155;cursor:pointer;margin:0;">
-                        <input type="checkbox" id="chkAllFaculty" ${currentReportIncludeAllFaculty ? 'checked' : ''} onchange="onReportFacultyToggle(this.checked)" />
-                        Include 0-proposal faculty
+                    <div style="display:flex;align-items:center;height:38px;padding-bottom:2px;flex-shrink:0;">
+                      <label style="display:inline-flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;color:#334155;cursor:pointer;margin:0;white-space:nowrap;">
+                        <input type="checkbox" id="chkAllFaculty" style="width:16px;height:16px;margin:0;flex-shrink:0;" ${currentReportIncludeAllFaculty ? 'checked' : ''} onchange="onReportFacultyToggle(this.checked)" />
+                        <span>Include 0-proposal faculty</span>
                       </label>
                     </div>
                   ` : ''}
 
                   ${currentSelectedReport === 'event_activity' ? `
-                    <div style="min-width:190px;">
+                    <div style="min-width:210px;flex:0 1 240px;">
                       <label for="reportNfaRefInput" style="font-size:11.5px;font-weight:700;color:#475569;text-transform:uppercase;letter-spacing:0.5px;display:block;margin-bottom:6px;">Filter by NFA Ref / Title</label>
                       <input id="reportNfaRefInput" value="${escapeHtml(currentReportNfaRefFilter)}" placeholder="e.g. NFA/SOET/..." style="width:100%;height:38px;border:1px solid #cbd5e1;border-radius:6px;font-size:12.5px;padding:0 10px;background:#ffffff;margin:0;" onchange="onReportNfaRefChange(this.value)" />
                     </div>
-                    <div style="display:flex;align-items:center;height:38px;padding-bottom:2px;">
-                      <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:#334155;cursor:pointer;margin:0;">
-                        <input type="checkbox" id="chkVerifiedReportsOnly" ${currentReportVerifiedOnly ? 'checked' : ''} onchange="onReportVerifiedOnlyToggle(this.checked)" />
-                        Verified Reports Only
+                    <div style="display:flex;align-items:center;height:38px;padding:0 4px;flex-shrink:0;">
+                      <label style="display:inline-flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;color:#334155;cursor:pointer;margin:0;white-space:nowrap;">
+                        <input type="checkbox" id="chkVerifiedReportsOnly" style="width:16px;height:16px;margin:0;flex-shrink:0;" ${currentReportVerifiedOnly ? 'checked' : ''} onchange="onReportVerifiedOnlyToggle(this.checked)" />
+                        <span>Verified Reports Only</span>
                       </label>
                     </div>
                   ` : ''}
@@ -12105,6 +12248,10 @@
       `;
 
       container.innerHTML = html;
+      const activeSidebarBtn = container.querySelector('.report-catalogue-sidebar .report-nav-btn.active');
+      if (activeSidebarBtn && typeof activeSidebarBtn.scrollIntoView === 'function') {
+        activeSidebarBtn.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      }
     }
 
     async function refreshActiveReport() {

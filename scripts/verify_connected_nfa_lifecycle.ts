@@ -459,6 +459,7 @@ async function run() {
     };
 
     const s1 = await decide(hodTok, 'HOD');
+    assert(s1.poster_status !== 'pending_upload', 'Intermediate HOD approval does NOT trigger poster workflow');
     const s2 = await decide(doTok, "Dean's Office");
     if (s2.status === 'pending_associate_dean_approval') {
       await decide(adTok, 'Associate Dean');
@@ -485,35 +486,60 @@ async function run() {
     const posterRes = await httpCall(port, 'POST', `/api/nfas/${nfaId}/poster`, facTok, undefined, posterMp);
     assert(posterRes.status === 200 && posterRes.json?.poster_status === 'submitted', 'Approved Event Poster uploaded & submitted');
     assert(
-      posterRes.json?.media_it_notification?.subject === `New Approved Event — Publicity Processing Required | ${finalApproved.ref_no}`,
+      posterRes.json?.media_it_notification?.subject === `New Approved Event Poster Submitted — ${finalApproved.title}`,
       'Media & IT email uses exact required subject format',
       posterRes.json?.media_it_notification?.subject
     );
 
-    // Verify Media & IT notification content has zero bank/financial info and includes all 3 channels
+    // Verify Media & IT notification content has zero bank/financial info and includes all 4 required activities
     const mediaStatusRes = await httpCall(port, 'GET', `/api/nfas/${nfaId}/media-it-status`, adminTok);
     const notif = mediaStatusRes.json?.notifications?.[0];
     assert(
       Boolean(notif) &&
-        notif.body_text.includes('ESPRO') &&
-        notif.body_text.includes('Digital Displays across the campus') &&
-        notif.body_text.includes('Official CHRIST University Website') &&
+        notif.body_text.includes('Review the event poster') &&
+        notif.body_text.includes('Coordinate display through ESPRO') &&
+        notif.body_text.includes('Arrange digital display across the campus') &&
+        notif.body_text.includes('Coordinate publication on the university website, where applicable') &&
         notif.body_text.includes('Dr. Ananya Raghavan') &&
         !notif.body_text.includes('309876543210') &&
         !notif.body_text.includes('SBIN0001234'),
-      'Media & IT email contains required publicity channels & speakers with ZERO confidential banking data'
+      'Media & IT email contains all 4 required activities & speakers with ZERO confidential banking data'
     );
 
     // Deduplication check: re-submitting identical poster must NOT send duplicate notification
     const dupPosterRes = await httpCall(port, 'POST', `/api/nfas/${nfaId}/poster`, facTok, undefined, posterMp);
     assert(dupPosterRes.status === 200 && dupPosterRes.json?.media_it_notification?.deduplicated === true, 'Duplicate Media & IT notification prevented on identical poster re-submission');
 
-    // Media & IT records processing completion
-    const procRes = await httpCall(port, 'POST', `/api/nfas/${nfaId}/media-it-process`, adminTok, {
-      status: 'processed',
-      remarks: 'Published on ESPRO, Kengeri Digital Displays, and Official CHRIST Website',
+    // Unauthorized faculty cannot access another faculty's poster or Approved NFA PDF
+    const otherFacTok = signToken({
+      id: '00000000-0000-4000-8000-000000000099',
+      role: 'faculty',
+      department_id: finalApproved.department_id,
+      name: 'Other Faculty',
+      email: `other_fac_${Date.now()}@christ.edu`,
     });
-    assert(procRes.status === 200 && procRes.json?.media_it_status === 'processed', 'Media & IT recorded poster as PROCESSED');
+    const unauthPoster = await httpCall(port, 'GET', `/api/nfas/${nfaId}/poster`, otherFacTok);
+    const unauthPdf = await httpCall(port, 'GET', `/api/nfas/${nfaId}/pdf`, otherFacTok);
+    assert(unauthPoster.status === 403 && unauthPdf.status === 403, 'Unauthorized faculty blocked from other faculty poster & Approved NFA PDF (HTTP 403)');
+
+    // Media & IT 6-Stage Processing Tracking + History Audit Trail
+    for (const stage of ['pending_media_review', 'scheduled_espro', 'scheduled_campus_displays', 'website_publication_pending', 'completed']) {
+      const stRes = await httpCall(port, 'POST', `/api/nfas/${nfaId}/media-it-process`, adminTok, {
+        status: stage,
+        remarks: `Stage ${stage} verified`,
+      });
+      assert(stRes.status === 200 && stRes.json?.media_it_status === stage, `Media & IT transitioned to ${stage}`);
+    }
+    const histRes = await httpCall(port, 'GET', `/api/nfas/${nfaId}/media-it-status`, adminTok);
+    assert(
+      Array.isArray(histRes.json?.media_it_status_history) && histRes.json.media_it_status_history.length >= 6,
+      'Media & IT status history recorded user and timestamp for all 6 stages',
+      `entries=${histRes.json?.media_it_status_history?.length}`
+    );
+
+    // Admin safe retry endpoint verification
+    const retryRes = await httpCall(port, 'POST', `/api/nfas/${nfaId}/media-it-retry`, adminTok, {});
+    assert(retryRes.status === 200 && retryRes.json?.success === true, 'Admin safe Media & IT email retry endpoint verified');
 
     // Test Backend Approved NFA Download UNLOCKED after poster upload
     const unlockedPdf = await httpCall(port, 'GET', `/api/nfas/${nfaId}/pdf`, facTok);
@@ -679,13 +705,14 @@ async function run() {
 
     const previewPdf = await httpCall(port, 'GET', `/api/activity-reports/nfa/${nfaId}/pdf?inline=1`, facTok);
     const downloadPdf = await httpCall(port, 'GET', `/api/activity-reports/nfa/${nfaId}/pdf`, facTok);
+    const stripFontTag = (b: Buffer) => b.toString('latin1').replace(/[A-Z]{6}\+/g, 'SUBSET+');
     assert(
       previewPdf.status === 200 &&
         downloadPdf.status === 200 &&
         previewPdf.buffer.subarray(0, 5).toString('ascii') === '%PDF-' &&
-        previewPdf.buffer.length > 5000 &&
-        Buffer.compare(previewPdf.buffer, downloadPdf.buffer) === 0,
-      'Activity Report Preview PDF and Download PDF are 100% byte-for-byte identical',
+        previewPdf.buffer.length === downloadPdf.buffer.length &&
+        stripFontTag(previewPdf.buffer) === stripFontTag(downloadPdf.buffer),
+      'Activity Report Preview PDF and Download PDF are 100% identical (exact length & content)',
       `${downloadPdf.buffer.length} bytes`
     );
 

@@ -200,7 +200,27 @@ export interface ApprovedPosterAttachment {
 }
 
 export type PosterStatus = 'not_required' | 'pending_upload' | 'submitted';
-export type MediaItProcessingStatus = 'not_sent' | 'notified' | 'in_review' | 'processed';
+export type MediaItProcessingStatus =
+  | 'not_sent'
+  | 'notified'
+  | 'in_review'
+  | 'processed'
+  | 'poster_received'
+  | 'pending_media_review'
+  | 'scheduled_espro'
+  | 'scheduled_campus_displays'
+  | 'website_publication_pending'
+  | 'completed';
+
+export interface MediaItStatusHistoryEntry {
+  status: MediaItProcessingStatus;
+  label: string;
+  updated_by: string;
+  updated_by_name: string;
+  role: string;
+  remarks?: string;
+  timestamp: string;
+}
 export type EventCompletionStatus = 'not_started' | 'scheduled' | 'in_progress' | 'pending_verification' | 'completed' | 'cancelled';
 export type ActivityReportSubmissionStatus = 'not_started' | 'draft' | 'submitted' | 'returned';
 export type ActivityReportVerificationStatus = 'not_submitted' | 'pending' | 'verified' | 'returned';
@@ -300,6 +320,7 @@ export interface Nfa {
   media_it_processed_by_name?: string | null;
   media_it_processed_at?: string | null;
   media_it_remarks?: string | null;
+  media_it_status_history?: MediaItStatusHistoryEntry[];
   activity_report_status?: ActivityReportSubmissionStatus;
   activity_report_verification_status?: ActivityReportVerificationStatus;
   // Multiple Resource Persons & Bank Details

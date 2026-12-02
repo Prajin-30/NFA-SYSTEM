@@ -2750,6 +2750,17 @@ nfasRouter.post('/:id/poster', (req: AuthedRequest, res) => {
       target.poster_attachment = posterAttachment;
       target.poster_submitted_at = now;
       target.poster_submitted_by = user.id;
+      target.media_it_status = 'poster_received';
+      target.media_it_status_history = Array.isArray(target.media_it_status_history) ? target.media_it_status_history : [];
+      target.media_it_status_history.push({
+        status: 'poster_received',
+        label: 'Poster Received',
+        updated_by: user.id,
+        updated_by_name: user.name,
+        role: user.role,
+        remarks: `Approved event poster v${posterAttachment.version} (${posterAttachment.original_filename}) submitted by Faculty Coordinator`,
+        timestamp: now,
+      });
       target.updated_at = now;
       updatedNfa = target;
 
@@ -2883,6 +2894,7 @@ nfasRouter.get('/:id/media-it-status', (req: AuthedRequest, res) => {
     media_it_processed_by_name: nfa.media_it_processed_by_name || null,
     media_it_processed_at: nfa.media_it_processed_at || null,
     media_it_remarks: nfa.media_it_remarks || null,
+    media_it_status_history: Array.isArray(nfa.media_it_status_history) ? nfa.media_it_status_history : [],
     notifications,
   });
 });
@@ -2899,9 +2911,27 @@ nfasRouter.post(
     }
 
     const { status, remarks } = req.body || {};
-    const targetStatus = status === 'in_review' ? 'in_review' : 'processed';
+    const MEDIA_IT_STATUS_LABELS: Record<string, string> = {
+      poster_received: 'Poster Received',
+      pending_media_review: 'Pending Media Review',
+      scheduled_espro: 'Scheduled for ESPRO',
+      scheduled_campus_displays: 'Scheduled for Campus Digital Displays',
+      website_publication_pending: 'Website Publication Pending',
+      completed: 'Completed',
+      in_review: 'Pending Media Review',
+      processed: 'Completed',
+    };
+    const requestedStatus = String(status || 'completed').trim().toLowerCase();
+    if (!MEDIA_IT_STATUS_LABELS[requestedStatus]) {
+      return res.status(400).json({
+        error: `Invalid Media & IT status "${requestedStatus}". Allowed: poster_received, pending_media_review, scheduled_espro, scheduled_campus_displays, website_publication_pending, completed.`,
+      });
+    }
+    const targetStatus = requestedStatus as any;
+    const statusLabel = MEDIA_IT_STATUS_LABELS[requestedStatus];
     const now = new Date().toISOString();
 
+    let updatedHistory: any[] = [];
     await store.transact((db) => {
       const target = db.nfas.find((x) => x.id === nfa.id);
       if (!target) return;
@@ -2909,7 +2939,18 @@ nfasRouter.post(
       target.media_it_processed_by = req.user!.id;
       target.media_it_processed_by_name = req.user!.name;
       target.media_it_processed_at = now;
-      target.media_it_remarks = remarks ? String(remarks).trim() : (targetStatus === 'processed' ? 'Published across ESPRO, Digital Displays, and CHRIST Website' : 'Under review by Media & IT');
+      target.media_it_remarks = remarks ? String(remarks).trim() : `${statusLabel} recorded by ${req.user!.name}`;
+      target.media_it_status_history = Array.isArray(target.media_it_status_history) ? target.media_it_status_history : [];
+      target.media_it_status_history.push({
+        status: targetStatus,
+        label: statusLabel,
+        updated_by: req.user!.id,
+        updated_by_name: req.user!.name,
+        role: req.user!.role,
+        remarks: target.media_it_remarks,
+        timestamp: now,
+      });
+      updatedHistory = target.media_it_status_history;
       target.updated_at = now;
 
       db.audit_logs.push({
@@ -2922,7 +2963,7 @@ nfasRouter.post(
         difference: null,
         changed_by: req.user!.id,
         role: req.user!.role,
-        reason: `Media & IT Support marked poster as ${targetStatus.toUpperCase()} for NFA ${nfa.ref_no}: ${target.media_it_remarks}`,
+        reason: `Media & IT Support updated status to "${statusLabel}" (${targetStatus}) for NFA ${nfa.ref_no}: ${target.media_it_remarks}`,
         source: 'portal',
         approval_status: targetStatus,
         created_at: now,
@@ -2932,9 +2973,11 @@ nfasRouter.post(
     res.json({
       success: true,
       media_it_status: targetStatus,
+      media_it_status_label: statusLabel,
       media_it_processed_by: req.user!.id,
       media_it_processed_by_name: req.user!.name,
       media_it_processed_at: now,
+      media_it_status_history: updatedHistory,
     });
   }
 );

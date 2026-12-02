@@ -12,12 +12,17 @@ const attachmentsDir = path.join(__dirname, '..', '..', 'data', 'nfa-attachments
 const PUBLIC_BASE_URL = (process.env.PUBLIC_APP_URL || 'https://nfa-system.onrender.com').replace(/\/$/, '');
 
 export function getMediaItRecipientGroup(): string[] {
-  const raw = (process.env.MEDIA_IT_EMAIL_GROUP || 'media.it.kengeri@christuniversity.in').trim();
+  const raw = (process.env.MEDIA_IT_SUPPORT_EMAIL || process.env.MEDIA_IT_EMAIL_GROUP || '').trim();
   const list = raw
     .split(/[,;]+/)
     .map((e) => e.trim())
     .filter((e) => e.includes('@'));
-  return list.length > 0 ? list : ['media.it.kengeri@christuniversity.in'];
+  if (list.length > 0) return list;
+  const provider = (process.env.EMAIL_PROVIDER || 'mock').trim().toLowerCase();
+  if (provider === 'mock') {
+    return ['media.it.kengeri@christuniversity.in'];
+  }
+  return [];
 }
 
 function escapeHtml(s: string): string {
@@ -83,7 +88,7 @@ export function buildMediaItEmailContent(db: DB, nfa: Nfa, posterFilename: strin
   html: string;
 } {
   const ctx = resolveEventContext(db, nfa);
-  const subject = `New Approved Event — Publicity Processing Required | ${nfa.ref_no}`;
+  const subject = `New Approved Event Poster Submitted — ${nfa.title}`;
   const posterDownloadLink = `${PUBLIC_BASE_URL}/api/nfas/${nfa.id}/poster`;
 
   const speakersText = ctx.speakerProfiles.length > 0
@@ -138,10 +143,11 @@ APPROVED EVENT POSTER
 - File: ${posterFilename}
 - Secure Portal Link (Requires Institutional Login): ${posterDownloadLink}
 
-REQUIRED PUBLICITY CHANNELS
-1. ESPRO
-2. Digital Displays across the campus
-3. Official CHRIST University Website
+REQUIRED ACTIVITIES
+1. Review the event poster.
+2. Coordinate display through ESPRO.
+3. Arrange digital display across the campus.
+4. Coordinate publication on the university website, where applicable.
 
 Please record review and processing completion in the CU-NFA Management System once published.
 
@@ -158,7 +164,7 @@ CHRIST (Deemed to be University), Bengaluru – Kengeri Campus
   <div style="max-width:680px;margin:0 auto;background:#ffffff;border:1px solid #cbd5e1;border-radius:8px;overflow:hidden;">
     <div style="background:#003D8F;padding:22px 28px;color:#ffffff;">
       <div style="font-size:12px;letter-spacing:0.8px;text-transform:uppercase;color:#bfdbfe;font-weight:600;">CHRIST (Deemed to be University) · Bengaluru – Kengeri Campus</div>
-      <h1 style="margin:6px 0 0;font-size:20px;font-weight:700;color:#ffffff;">New Approved Event — Publicity Processing Required</h1>
+      <h1 style="margin:6px 0 0;font-size:20px;font-weight:700;color:#ffffff;">New Approved Event Poster Submitted — ${escapeHtml(nfa.title)}</h1>
       <div style="margin-top:6px;font-size:13px;color:#dbeafe;">NFA Reference: <strong>${escapeHtml(nfa.ref_no)}</strong></div>
     </div>
 
@@ -197,12 +203,13 @@ CHRIST (Deemed to be University), Bengaluru – Kengeri Campus
         ${escapeHtml(ctx.eventDescription || 'Refer to the attached approved event poster for complete programme details.')}
       </div>
 
-      <h3 style="margin:20px 0 8px;font-size:14px;color:#003D8F;text-transform:uppercase;letter-spacing:0.4px;">Required Publicity Channels</h3>
-      <ul style="margin:0 0 18px;padding-left:20px;font-size:13.5px;line-height:1.7;color:#0f172a;">
-        <li><strong>ESPRO</strong></li>
-        <li><strong>Digital Displays across the campus</strong></li>
-        <li><strong>Official CHRIST University Website</strong></li>
-      </ul>
+      <h3 style="margin:20px 0 8px;font-size:14px;color:#003D8F;text-transform:uppercase;letter-spacing:0.4px;">Required Activities</h3>
+      <ol style="margin:0 0 18px;padding-left:20px;font-size:13.5px;line-height:1.75;color:#0f172a;">
+        <li><strong>Review the event poster.</strong></li>
+        <li><strong>Coordinate display through ESPRO.</strong></li>
+        <li><strong>Arrange digital display across the campus.</strong></li>
+        <li><strong>Coordinate publication on the university website, where applicable.</strong></li>
+      </ol>
 
       <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:6px;padding:14px 16px;margin-top:16px;">
         <div style="font-size:13px;font-weight:700;color:#003D8F;margin-bottom:4px;">Approved Event Poster</div>
@@ -357,7 +364,13 @@ export async function dispatchMediaItPosterNotification(params: {
 
   if (provider === 'resend') {
     const resend = getResendClient();
-    if (!resend) {
+    if (recipients.length === 0) {
+      deliveryStatus = 'failed';
+      providerMsgId = null;
+      sentAt = null;
+      deliveredAt = null;
+      failureReason = 'MEDIA_IT_SUPPORT_EMAIL / MEDIA_IT_EMAIL_GROUP is not configured in environment';
+    } else if (!resend) {
       deliveryStatus = 'failed';
       providerMsgId = null;
       sentAt = null;

@@ -84,6 +84,7 @@ export async function loadAllFromPostgres(client: pg.PoolClient): Promise<DB> {
       media_it_processed_by_name: n.media_it_processed_by_name || null,
       media_it_processed_at: n.media_it_processed_at || null,
       media_it_remarks: n.media_it_remarks || null,
+      media_it_status_history: Array.isArray(n.media_it_status_history) ? n.media_it_status_history : [],
       activity_report_status: n.activity_report_status || 'not_started',
       activity_report_verification_status: n.activity_report_verification_status || 'not_submitted',
     })) as any,
@@ -308,9 +309,10 @@ export async function persistDiffToPostgres(client: pg.PoolClient, before: DB, a
           event_completion_remarks, event_completed_by, event_completed_at,
           supporting_documents, poster_status, poster_attachment, poster_submitted_at, poster_submitted_by,
           media_it_status, media_it_processed_by, media_it_processed_by_name, media_it_processed_at, media_it_remarks,
+          media_it_status_history,
           activity_report_status, activity_report_verification_status
         )
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31, $32, $33, $34, $35, $36, $37, $38, $39, $40, $41, $42, $43, $44, $45, $46, $47, $48, $49, $50, $51, $52, $53)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31, $32, $33, $34, $35, $36, $37, $38, $39, $40, $41, $42, $43, $44, $45, $46, $47, $48, $49, $50, $51, $52, $53, $54)
         ON CONFLICT (id) DO UPDATE SET
           status = EXCLUDED.status,
           total_amount = EXCLUDED.total_amount,
@@ -341,6 +343,7 @@ export async function persistDiffToPostgres(client: pg.PoolClient, before: DB, a
           media_it_processed_by_name = EXCLUDED.media_it_processed_by_name,
           media_it_processed_at = EXCLUDED.media_it_processed_at,
           media_it_remarks = EXCLUDED.media_it_remarks,
+          media_it_status_history = EXCLUDED.media_it_status_history,
           activity_report_status = EXCLUDED.activity_report_status,
           activity_report_verification_status = EXCLUDED.activity_report_verification_status,
           updated_at = NOW();
@@ -377,6 +380,7 @@ export async function persistDiffToPostgres(client: pg.PoolClient, before: DB, a
         n.media_it_processed_by_name || null,
         n.media_it_processed_at || null,
         n.media_it_remarks || null,
+        n.media_it_status_history ? JSON.stringify(n.media_it_status_history) : '[]',
         n.activity_report_status || 'not_started',
         n.activity_report_verification_status || 'not_submitted'
       ]);

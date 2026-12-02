@@ -1510,12 +1510,12 @@
     if (!TOKEN || !USER) {
       alert('Active session not found. Please log in through the institutional portal.');
       window.location.href = '/';
+    } else {
+      // Set user info safely only when authenticated session exists
+      document.getElementById('userNameText').textContent = USER.name || 'User';
+      document.getElementById('userRoleBadge').textContent = (USER.role || 'faculty').toUpperCase().replace(/_/g, ' ');
+      document.getElementById('nfaFacultyName').value = USER.name || '';
     }
-
-    // Set user info
-    document.getElementById('userNameText').textContent = USER.name || 'User';
-    document.getElementById('userRoleBadge').textContent = (USER.role || 'faculty').toUpperCase().replace(/_/g, ' ');
-    document.getElementById('nfaFacultyName').value = USER.name || '';
 
     // Broadcast channel for cross-tab synchronization
     let nfaChannel = null;

@@ -7,6 +7,7 @@ import { fileURLToPath } from 'url';
 import { store } from '../store.js';
 import { requireAuth, type AuthedRequest } from '../middleware/auth.js';
 import { registerUnicodeFonts, formatPdfCurrency, type RegisteredPdfFonts } from '../lib/fontResolver.js';
+import { sanitizeFormulaInjection } from '../lib/fileValidation.js';
 import {
   checkReportScopeAuthorization,
   resolveAuthorizedScope,
@@ -753,9 +754,22 @@ reportsRouter.all('/export/:reportType/pdf', (req: AuthedRequest, res: Response)
   const data = getReportDataset(reportType, user, filters);
   const resolution = resolveAuthorizedScope(user, filters);
 
+  const hiddenExportKeys = new Set([
+    'nfa_id',
+    'report_id',
+    'has_activity_report',
+    'is_verified_report',
+    'report_version',
+    'poster_document',
+    'annexures',
+    'supporting_documents',
+  ]);
+  const exportKeys = data.length > 0 ? Object.keys(data[0]).filter((k) => !hiddenExportKeys.has(k)) : [];
+  const useLandscape = reportType !== 'school_budget' && exportKeys.length >= 9;
+
   const doc = new PDFDocument({
     size: 'A4',
-    layout: 'portrait',
+    layout: useLandscape ? 'landscape' : 'portrait',
     margins: { top: 36, bottom: 20, left: 36, right: 36 },
     bufferPages: true,
   });
@@ -767,8 +781,8 @@ reportsRouter.all('/export/:reportType/pdf', (req: AuthedRequest, res: Response)
   res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
   doc.pipe(res);
 
-  const pageWidth = 595.28;
-  const pageHeight = 841.89;
+  const pageWidth = useLandscape ? 841.89 : 595.28;
+  const pageHeight = useLandscape ? 595.28 : 841.89;
   const leftMargin = 36;
   const rightMargin = 36;
   const contentWidth = pageWidth - leftMargin - rightMargin;
@@ -816,9 +830,7 @@ reportsRouter.all('/export/:reportType/pdf', (req: AuthedRequest, res: Response)
     if (data.length === 0) {
       doc.font(fonts.fontRegular).fontSize(10).fillColor(TEXT_DARK).text('No records found matching the requested reporting criteria.', leftMargin, curY);
     } else {
-      const hiddenExportKeys = new Set(['nfa_id', 'report_id', 'has_activity_report', 'is_verified_report', 'report_version']);
-      const keys = Object.keys(data[0]).filter((k) => !hiddenExportKeys.has(k));
-      curY = renderPdfTable(doc, keys, data, curY, pageWidth, pageHeight, leftMargin, rightMargin, fonts);
+      curY = renderPdfTable(doc, exportKeys, data, curY, pageWidth, pageHeight, leftMargin, rightMargin, fonts);
     }
   }
 
@@ -866,9 +878,14 @@ function styleWorksheet(ws: ExcelJS.Worksheet, keys: string[], rows: any[]) {
   };
   headerRow.alignment = { vertical: 'middle', horizontal: 'center' };
 
-  // Add Data Rows
+  // Add Data Rows with strict spreadsheet formula injection neutralization
   rows.forEach((r) => {
-    ws.addRow(r);
+    const safeRow: Record<string, any> = {};
+    for (const k of keys) {
+      const v = r[k];
+      safeRow[k] = typeof v === 'string' ? sanitizeFormulaInjection(v) : v;
+    }
+    ws.addRow(safeRow);
   });
 
   // Style Data Rows & Cell Alignment
@@ -1018,7 +1035,16 @@ reportsRouter.all('/export/:reportType/excel', async (req: AuthedRequest, res: R
     // Single sheet standard report
     const ws = wb.addWorksheet(reportType.replace(/_/g, ' ').slice(0, 30));
     if (data.length > 0) {
-      const hiddenExportKeys = new Set(['nfa_id', 'report_id', 'has_activity_report', 'is_verified_report', 'report_version']);
+      const hiddenExportKeys = new Set([
+        'nfa_id',
+        'report_id',
+        'has_activity_report',
+        'is_verified_report',
+        'report_version',
+        'poster_document',
+        'annexures',
+        'supporting_documents',
+      ]);
       const keys = Object.keys(data[0]).filter((k) => !hiddenExportKeys.has(k));
       styleWorksheet(ws, keys, data);
     } else {

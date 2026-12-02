@@ -769,8 +769,8 @@
 
     .report-workspace-grid {
       display: grid;
-      grid-template-columns: 280px 1fr;
-      gap: 20px;
+      grid-template-columns: 296px minmax(0, 1fr);
+      gap: 22px;
       align-items: start;
       width: 100%;
       box-sizing: border-box;
@@ -782,22 +782,85 @@
       max-height: calc(100vh - var(--header-nav-offset, 112px) - var(--footer-height, 38px) - 24px);
       overflow-y: auto;
       overflow-x: hidden;
-      background: #f8fafc;
-      border: 1px solid #e2e8f0;
-      border-radius: 8px;
-      padding: 12px;
+      overscroll-behavior: contain;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 14px 12px;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 12px;
       scrollbar-width: thin;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
       box-sizing: border-box;
+    }
+
+    .report-catalogue-title {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--primary-blue);
+      padding-bottom: 8px;
+      border-bottom: 2px solid var(--light-blue);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+    }
+
+    .report-cat-heading {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #64748b;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      padding: 4px 6px 5px;
+    }
+
+    .report-nav-btn {
+      width: 100%;
+      text-align: left;
+      padding: 9px 11px;
+      font-size: 12.5px;
+      font-weight: 500;
+      border-radius: 7px;
+      line-height: 1.38;
+      white-space: normal;
+      word-break: normal;
+      overflow-wrap: break-word;
+      cursor: pointer;
+      background: #ffffff;
+      color: #1e293b;
+      border: 1px solid #e2e8f0;
+      border-left: 3px solid transparent;
+      transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+    }
+
+    .report-nav-btn:hover {
+      background: #f1f5f9;
+      border-color: #cbd5e1;
+      border-left-color: #93c5fd;
+      color: var(--primary-blue);
+    }
+
+    .report-nav-btn.active {
+      background: var(--primary-blue);
+      color: #ffffff;
+      font-weight: 600;
+      border-color: var(--primary-blue);
+      border-left: 3px solid #002359;
+      box-shadow: 0 1px 2px rgba(0, 61, 143, 0.2);
+    }
+
+    .report-main-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-width: 0;
     }
 
     .mobile-report-selector-wrap {
       display: none;
     }
 
-    @media (max-width: 900px) {
+    @media (max-width: 960px) {
       .report-workspace-grid {
         grid-template-columns: 1fr !important;
       }
@@ -11650,17 +11713,20 @@
 
     function isCountKey(k) {
       const lower = String(k || '').toLowerCase();
+      if (lower.includes('amount')) return false;
       return (
         lower === 'sl_no' ||
         lower === 's_no' ||
         lower === 'sno' ||
         lower === 'id' ||
+        lower === 'participants' ||
+        lower.endsWith('_nfas') ||
         lower.includes('count') ||
-        lower.includes('submitted') ||
-        lower.includes('total_approved') ||
-        lower.includes('total_pending') ||
-        lower.includes('total_rejected') ||
-        lower.includes('events_completed') ||
+        lower === 'total_submitted' ||
+        lower === 'total_approved' ||
+        lower === 'total_pending' ||
+        lower === 'total_rejected' ||
+        lower === 'events_completed' ||
         lower.includes('days') ||
         lower.includes('percentage') ||
         lower.includes('utilization') ||
@@ -11769,35 +11835,32 @@
 
       const activeDef = REPORT_DEFINITIONS.find(r => r.id === currentSelectedReport) || REPORT_DEFINITIONS[0];
       const records = reportData?.data || [];
+      window.__lastEventActivityRows = currentSelectedReport === 'event_activity' ? records : [];
 
       let html = `
         <div class="card" style="margin-bottom:20px;">
           <div class="card-header" style="flex-wrap:wrap;gap:12px;margin-bottom:16px;">
             <div>
               <h2 class="card-title" style="color:var(--primary-blue);">Official Institutional Reports (14 Report Types)</h2>
-              <div class="card-sub">Generate and export official CHRIST University audit and governance reports in PDF and Excel formats</div>
+              <div class="card-sub">Generate, inspect, and export official CHRIST University financial, academic, and governance reports in PDF and Excel formats</div>
             </div>
           </div>
 
           <!-- 2-Column Institutional Report Workspace -->
           <div class="report-workspace-grid">
-            <!-- Left Column: Categorized Sticky Navigation List -->
-            <div class="report-catalogue-sidebar">
-              <div style="font-size:11.5px;font-weight:700;color:var(--primary-blue);padding-bottom:6px;border-bottom:1px solid #e2e8f0;text-transform:uppercase;letter-spacing:0.5px;">
-                Report Catalogue
-              </div>
+            <!-- Left Column: Categorized Sticky Navigation Sidebar (Independent Scroll) -->
+            <nav class="report-catalogue-sidebar" aria-label="Report Catalogue">
+              <div class="report-catalogue-title">Report Catalogue (14)</div>
               ${REPORT_CATEGORIES.map(cat => `
                 <div>
-                  <div style="font-size:10.5px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:0.5px;padding:4px 6px;">
-                    ${escapeHtml(cat)}
-                  </div>
-                  <div style="display:flex;flex-direction:column;gap:3px;">
+                  <div class="report-cat-heading">${escapeHtml(cat)}</div>
+                  <div style="display:flex;flex-direction:column;gap:4px;">
                     ${REPORT_DEFINITIONS.filter(r => r.category === cat).map(r => `
                       <button
                         type="button"
                         data-rep="${r.id}"
-                        class="${currentSelectedReport === r.id ? 'primary' : 'secondary'}"
-                        style="text-align:left;padding:8px 10px;font-size:11.5px;font-weight:${currentSelectedReport === r.id ? '600' : '500'};border-radius:6px;line-height:1.35;white-space:normal;cursor:pointer;${currentSelectedReport === r.id ? '' : 'background:#ffffff;color:#334155;border:1px solid #cbd5e1;'}"
+                        class="report-nav-btn ${currentSelectedReport === r.id ? 'active' : ''}"
+                        aria-current="${currentSelectedReport === r.id ? 'page' : 'false'}"
                         onclick="selectReportType('${r.id}')"
                       >
                         ${escapeHtml(r.name)}
@@ -11806,10 +11869,10 @@
                   </div>
                 </div>
               `).join('')}
-            </div>
+            </nav>
 
-            <!-- Right Column: Active Report Workspace -->
-            <div style="display:flex;flex-direction:column;gap:16px;min-width:0;">
+            <!-- Right Column: Active Report Workspace (Natural Page Scroll) -->
+            <div class="report-main-panel">
               <!-- Mobile Categorized Dropdown Selector -->
               <div class="mobile-report-selector-wrap">
                 <label for="mobileReportSelector" style="font-size:12px;font-weight:600;color:#334155;margin-bottom:6px;display:block;">Select Report Type</label>
@@ -11949,7 +12012,7 @@
                       <thead>
                         <tr>
                           ${(() => {
-                            const hiddenCols = new Set(['nfa_id', 'report_id', 'has_activity_report', 'is_verified_report', 'report_version']);
+                            const hiddenCols = new Set(['nfa_id', 'report_id', 'has_activity_report', 'is_verified_report', 'report_version', 'poster_document', 'annexures', 'supporting_documents']);
                             const visibleKeys = records.length > 0 ? Object.keys(records[0]).filter(k => !hiddenCols.has(k)) : [];
                             if (visibleKeys.length === 0) return '<th>Records</th>';
                             return visibleKeys.map(k => {
@@ -11964,15 +12027,16 @@
                               else if (isDate) thStyle = 'width:105px;white-space:nowrap;';
                               else if (isStatus) thStyle = 'text-align:center;white-space:nowrap;';
                               return `<th style="${thStyle}">${escapeHtml(k.replace(/_/g, ' ').toUpperCase())}</th>`;
-                            }).join('') + (currentSelectedReport === 'event_activity' ? '<th style="text-align:center;white-space:nowrap;">ACTIVITY REPORT</th>' : '');
+                            }).join('') + (currentSelectedReport === 'event_activity' ? '<th style="text-align:center;white-space:nowrap;">DOCUMENTS &amp; REPORT</th>' : '');
                           })()}
                         </tr>
                       </thead>
                       <tbody>
-                        ${records.length === 0 ? '<tr><td colspan="14" class="muted" style="text-align:center;padding:24px;">No records available for this report type.</td></tr>' : ''}
+                        ${records.length === 0 ? '<tr><td colspan="16" class="muted" style="text-align:center;padding:24px;">No records available for the selected scope and academic year.</td></tr>' : ''}
                         ${records.slice(0, 25).map(row => {
-                          const hiddenCols = new Set(['nfa_id', 'report_id', 'has_activity_report', 'is_verified_report', 'report_version']);
+                          const hiddenCols = new Set(['nfa_id', 'report_id', 'has_activity_report', 'is_verified_report', 'report_version', 'poster_document', 'annexures', 'supporting_documents']);
                           const visibleKeys = Object.keys(row).filter(k => !hiddenCols.has(k));
+                          const totalDocsCount = (row.has_activity_report ? 1 : 0) + (row.poster_document ? 1 : 0) + (Array.isArray(row.annexures) ? row.annexures.length : 0) + (Array.isArray(row.supporting_documents) ? row.supporting_documents.length : 0);
                           return `
                           <tr>
                             ${visibleKeys.map(k => {
@@ -11982,7 +12046,7 @@
                               const isDate = k.includes('date');
                               const isSl = k === 'sl_no' || k === 's_no' || k === 'id';
                               const isStatus = k.includes('status') || k === 'completion';
-                              const isTitleDesc = k.includes('title') || k.includes('particulars') || k.includes('desc') || k.includes('remarks') || k.includes('reason');
+                              const isTitleDesc = k.includes('title') || k.includes('particulars') || k.includes('desc') || k.includes('remarks') || k.includes('reason') || k === 'documents_summary';
 
                               let formattedVal = val ?? '—';
                               if (isCurr) {
@@ -11995,7 +12059,7 @@
                                   ? 'b-approved'
                                   : (low.includes('reject') || low.includes('return'))
                                   ? 'b-rejected'
-                                  : (low.includes('pending') || low === 'draft' || low === 'not submitted')
+                                  : (low.includes('pending') || low === 'draft' || low === 'not submitted' || low === 'not started')
                                   ? 'b-warning'
                                   : 'b-submitted';
                                 formattedVal = `<span class="badge ${badgeCls}">${escapeHtml(val.replace(/_/g, ' ').toUpperCase())}</span>`;
@@ -12017,9 +12081,13 @@
                               <td style="white-space:nowrap;text-align:center;">
                                 ${row.nfa_id && (row.has_activity_report || String(row.status || '').toUpperCase() === 'APPROVED') ? `
                                   <div style="display:inline-flex;gap:5px;flex-wrap:wrap;justify-content:center;">
-                                    <button type="button" class="secondary" style="font-size:11px;padding:3px 8px;" onclick="previewActivityReportPdf('${row.nfa_id}')">Preview</button>
-                                    <button type="button" class="secondary" style="font-size:11px;padding:3px 8px;" onclick="loadEventCompletionWorkspace('${row.nfa_id}')">View</button>
-                                    <button type="button" class="primary" style="font-size:11px;padding:3px 8px;" onclick="downloadActivityReportPdf('${row.nfa_id}', false)">PDF</button>
+                                    ${row.has_activity_report ? `
+                                      <button type="button" class="secondary" style="font-size:11px;padding:3px 8px;" onclick="previewActivityReportPdf('${row.nfa_id}')">Preview PDF</button>
+                                      <button type="button" class="primary" style="font-size:11px;padding:3px 8px;" onclick="downloadActivityReportPdf('${row.nfa_id}', false)">Download PDF</button>
+                                    ` : `
+                                      <button type="button" class="secondary" style="font-size:11px;padding:3px 8px;" onclick="loadEventCompletionWorkspace('${row.nfa_id}')">Open Completion</button>
+                                    `}
+                                    <button type="button" class="secondary" style="font-size:11px;padding:3px 8px;" onclick="openEventDocumentsModal('${row.nfa_id}')">Documents (${totalDocsCount})</button>
                                   </div>
                                 ` : '<span class="muted" style="font-size:11px;">Pending NFA Approval</span>'}
                               </td>
@@ -12104,9 +12172,113 @@
       }
       if (currentReportFyId) qParams.push(`financial_year_id=${encodeURIComponent(currentReportFyId)}`);
       if (currentReportIncludeAllFaculty) qParams.push('include_all_faculty=true');
+      if (currentSelectedReport === 'event_activity') {
+        if (currentReportNfaRefFilter) qParams.push(`nfa_ref=${encodeURIComponent(currentReportNfaRefFilter)}`);
+        if (currentReportVerifiedOnly) qParams.push('verified_only=true');
+      }
 
       const queryString = qParams.length > 0 ? `?${qParams.join('&')}` : '';
       await downloadReportFile(`/api/reports/export/${currentSelectedReport}/${format}${queryString}`, filename);
+    }
+
+    async function openProtectedDocument(url, filename, inlineView = false) {
+      try {
+        toast(inlineView ? 'Opening document...' : 'Downloading document...');
+        const res = await fetch(url, { headers: { Authorization: `Bearer ${TOKEN}` } });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({ error: 'Document unavailable or unauthorized' }));
+          throw new Error(err.error || 'Document unavailable');
+        }
+        const blob = await res.blob();
+        const blobUrl = URL.createObjectURL(blob);
+        if (inlineView) {
+          window.open(blobUrl, '_blank', 'noopener,noreferrer');
+          setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
+        } else {
+          const link = document.createElement('a');
+          link.href = blobUrl;
+          link.download = filename || 'document';
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+          setTimeout(() => URL.revokeObjectURL(blobUrl), 2000);
+        }
+      } catch (err) {
+        toast(err.message || 'Failed to access document');
+      }
+    }
+
+    function openEventDocumentsModal(nfaId) {
+      const row = (window.__lastEventActivityRows || []).find(r => r.nfa_id === nfaId);
+      if (!row) return toast('Event record not found in current view');
+      const annexures = Array.isArray(row.annexures) ? row.annexures : [];
+      const supporting = Array.isArray(row.supporting_documents) ? row.supporting_documents : [];
+
+      const bodyHtml = `
+        <div style="display:flex;flex-direction:column;gap:14px;">
+          <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:12px 14px;font-size:12.5px;">
+            <div style="font-weight:700;color:var(--primary-blue);margin-bottom:4px;">${escapeHtml(row.event_title)}</div>
+            <div style="color:#475569;">NFA Ref: <strong>${escapeHtml(row.ref_no)}</strong> · Dept: <strong>${escapeHtml(row.department)}</strong> · Coordinator: <strong>${escapeHtml(row.faculty_name)}</strong></div>
+            <div style="color:#475569;margin-top:4px;">Event Status: <strong>${escapeHtml(row.completion)}</strong> · Submission: <strong>${escapeHtml(row.submission_status || 'NOT STARTED')}</strong> · Verification: <strong>${escapeHtml(row.report_status)}</strong></div>
+          </div>
+
+          <div style="border:1px solid #e2e8f0;border-radius:8px;padding:12px 14px;">
+            <div style="font-size:12px;font-weight:700;color:#1e293b;margin-bottom:8px;">1. Official Event Activity Report (PDF)</div>
+            ${row.has_activity_report ? `
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+                <span style="font-size:12.5px;color:#334155;">Version v${row.report_version || 1} — <strong>${escapeHtml(row.report_status)}</strong></span>
+                <div style="display:flex;gap:8px;">
+                  <button type="button" class="secondary" style="font-size:12px;padding:5px 10px;" onclick="previewActivityReportPdf('${row.nfa_id}')">View PDF</button>
+                  <button type="button" class="primary" style="font-size:12px;padding:5px 10px;" onclick="downloadActivityReportPdf('${row.nfa_id}', false)">Download PDF</button>
+                </div>
+              </div>
+            ` : `<div class="muted" style="font-size:12.5px;">No Activity Report uploaded/submitted yet. <button type="button" class="secondary" style="font-size:11.5px;padding:3px 8px;margin-left:8px;" onclick="closeModal();loadEventCompletionWorkspace('${row.nfa_id}')">Open Event Completion</button></div>`}
+          </div>
+
+          <div style="border:1px solid #e2e8f0;border-radius:8px;padding:12px 14px;">
+            <div style="font-size:12px;font-weight:700;color:#1e293b;margin-bottom:8px;">2. Approved Event Poster</div>
+            ${row.poster_document ? `
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+                <span style="font-size:12.5px;color:#334155;">${escapeHtml(row.poster_document.filename)}</span>
+                <div style="display:flex;gap:8px;">
+                  <button type="button" class="secondary" style="font-size:12px;padding:5px 10px;" onclick="openProtectedDocument('${row.poster_document.download_url}', '${escapeHtml(row.poster_document.filename)}', true)">View</button>
+                  <button type="button" class="secondary" style="font-size:12px;padding:5px 10px;" onclick="openProtectedDocument('${row.poster_document.download_url}', '${escapeHtml(row.poster_document.filename)}', false)">Download</button>
+                </div>
+              </div>
+            ` : '<div class="muted" style="font-size:12.5px;">Not uploaded.</div>'}
+          </div>
+
+          <div style="border:1px solid #e2e8f0;border-radius:8px;padding:12px 14px;">
+            <div style="font-size:12px;font-weight:700;color:#1e293b;margin-bottom:8px;">3. Activity Report Annexures (${annexures.length})</div>
+            ${annexures.length > 0 ? annexures.map(a => `
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid #f1f5f9;flex-wrap:wrap;">
+                <div style="font-size:12px;color:#334155;">
+                  <strong>${escapeHtml(String(a.category || '').replace(/_/g, ' ').toUpperCase())}</strong>: ${escapeHtml(a.original_filename)}
+                  ${a.gps_status ? `<span class="badge ${a.gps_status === 'verified_gps' ? 'b-approved' : 'b-warning'}" style="margin-left:6px;font-size:10px;">${escapeHtml(a.gps_status.replace(/_/g, ' ').toUpperCase())}</span>` : ''}
+                </div>
+                <div style="display:flex;gap:6px;">
+                  <button type="button" class="secondary" style="font-size:11.5px;padding:4px 9px;" onclick="openProtectedDocument('${a.download_url}', '${escapeHtml(a.original_filename)}', true)">View</button>
+                  <button type="button" class="secondary" style="font-size:11.5px;padding:4px 9px;" onclick="openProtectedDocument('${a.download_url}', '${escapeHtml(a.original_filename)}', false)">Download</button>
+                </div>
+              </div>
+            `).join('') : '<div class="muted" style="font-size:12.5px;">No annexures uploaded.</div>'}
+          </div>
+
+          <div style="border:1px solid #e2e8f0;border-radius:8px;padding:12px 14px;">
+            <div style="font-size:12px;font-weight:700;color:#1e293b;margin-bottom:8px;">4. NFA Supporting Documents (${supporting.length})</div>
+            ${supporting.length > 0 ? supporting.map(d => `
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid #f1f5f9;flex-wrap:wrap;">
+                <span style="font-size:12px;color:#334155;">${escapeHtml(d.original_filename)}</span>
+                <div style="display:flex;gap:6px;">
+                  <button type="button" class="secondary" style="font-size:11.5px;padding:4px 9px;" onclick="openProtectedDocument('${d.download_url}', '${escapeHtml(d.original_filename)}', true)">View</button>
+                  <button type="button" class="secondary" style="font-size:11.5px;padding:4px 9px;" onclick="openProtectedDocument('${d.download_url}', '${escapeHtml(d.original_filename)}', false)">Download</button>
+                </div>
+              </div>
+            `).join('') : '<div class="muted" style="font-size:12.5px;">No supporting documents uploaded.</div>'}
+          </div>
+        </div>
+      `;
+      openModal(`Event Documents & Activity Report — ${row.ref_no}`, bodyHtml);
     }
 
     async function downloadReportFile(url, fileName, postBody = null) {
@@ -12314,7 +12486,7 @@
       <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(200px, 1fr));gap:12px;margin-bottom:14px;">
         <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;padding:12px;">
           <div style="font-size:11.5px;color:#64748b;font-weight:600;margin-bottom:4px;">Row Level Security (RLS)</div>
-          <div style="font-size:15px;font-weight:700;color:#1e293b;">25 / 25 Tables Hardened</div>
+          <div style="font-size:15px;font-weight:700;color:#1e293b;">30 / 30 Tables Hardened</div>
           <div style="font-size:11px;color:#166534;margin-top:2px;">Least-privilege isolation active</div>
         </div>
         <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;padding:12px;">

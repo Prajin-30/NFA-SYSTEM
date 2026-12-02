@@ -29,10 +29,18 @@ export function checkReportScopeAuthorization(
   }
 
   if (['dean', 'associate_dean', 'deans_office'].includes(user.role)) {
-    if (scope === 'school') return true;
+    const deanSchool = (user as any).school ? store.getSchool((user as any).school) : null;
+    if (scope === 'school') {
+      if (!targetId || !deanSchool) return true;
+      const targetSchool = store.data.schools?.find(
+        (s) => s.id === targetId || s.code.toUpperCase() === String(targetId).toUpperCase()
+      );
+      return Boolean(targetSchool && targetSchool.id === deanSchool.id);
+    }
     if (scope === 'department' && targetId) {
       const dept = store.data.departments.find((d) => d.id === targetId);
-      return Boolean(dept?.school_id); // Deans can view any department in their school
+      if (!dept?.school_id) return false;
+      return deanSchool ? dept.school_id === deanSchool.id : true;
     }
     if (scope === 'centre') return true;
     return false;
@@ -154,7 +162,9 @@ export function resolveAuthorizedScope(
     const dept = db.departments.find((d) => d.id === requestedTargetId || d.code.toUpperCase() === String(requestedTargetId).toUpperCase());
     if (dept) {
       const isCoe = dept.category === 'coe' || dept.code.startsWith('COE-');
-      if (isSenior || isDean || (user.role === 'hod' && user.department_id === dept.id) || (user.role === 'faculty' && user.department_id === dept.id)) {
+      const deanSchool = (user as any).school ? store.getSchool((user as any).school) : null;
+      const isDeanAuthorized = isDean ? (isCoe || Boolean(dept.school_id && (!deanSchool || dept.school_id === deanSchool.id))) : false;
+      if (isSenior || isDeanAuthorized || (user.role === 'hod' && user.department_id === dept.id) || (user.role === 'faculty' && user.department_id === dept.id)) {
         return {
           scope: isCoe ? 'centre' : 'department',
           targetDeptIds: new Set([dept.id]),
@@ -235,8 +245,9 @@ export function resolveAuthorizedScope(
   }
 
   if (isDean) {
-    const school = (db.schools && db.schools[0]) || { id: 'soet', code: 'SOET', name: 'School of Engineering and Technology' };
-    const schoolDepts = db.departments.filter((d) => d.school_id === school.id || (!d.school_id && d.category === 'academic'));
+    const deanSchool = (user as any).school ? store.getSchool((user as any).school) : null;
+    const school = deanSchool || (db.schools && db.schools[0]) || { id: 'soet', code: 'SOET', name: 'School of Engineering and Technology' };
+    const schoolDepts = db.departments.filter((d) => d.school_id === school.id || (!d.school_id && school.code === 'SOET' && d.category === 'academic'));
     return {
       scope: 'school',
       targetDeptIds: new Set(schoolDepts.map((d) => d.id)),
@@ -699,11 +710,16 @@ export function getReportDataset(
   const isSenior = ['super_admin', 'director', 'finance', 'finance_head'].includes(user.role);
   const isDean = ['dean', 'associate_dean', 'deans_office'].includes(user.role);
 
+  const deanSchool = (user as any).school ? store.getSchool((user as any).school) : null;
+
   function nfaInScope(n: Nfa): boolean {
+    if (n.is_deleted) return false;
     if (isSenior) return true;
     if (isDean) {
+      if (n.centre_id) return true;
       const dept = deptMap.get(n.department_id);
-      return Boolean(dept?.school_id) || Boolean(n.centre_id);
+      if (!dept?.school_id) return false;
+      return deanSchool ? dept.school_id === deanSchool.id : true;
     }
     if (user.role === 'hod') return n.department_id === user.department_id;
     if (n.centre_id && user.authorized_centre_ids?.includes(n.centre_id)) return true;
@@ -784,13 +800,28 @@ export function getReportDataset(
     }
 
     case 'campus_budget': {
+      const pickCampusRow = (sl: number, segment: string, m: ReturnType<typeof computeDepartmentMetrics>) => ({
+        sl_no: sl,
+        segment,
+        allocated: m.allocated,
+        approved: m.approved,
+        pending: m.pending,
+        available: m.available,
+        total_nfas: m.total_nfas,
+        approved_nfas: m.approved_nfas,
+        pending_nfas: m.pending_nfas,
+        rejected_nfas: m.rejected_nfas,
+        events_completed_count: m.events_completed_count,
+        total_revenue: m.total_revenue,
+        verified_revenue: m.verified_revenue,
+      });
       const overall = computeDepartmentMetrics(db.departments.map((d) => d.id), targetFyId);
       const academic = computeDepartmentMetrics(db.departments.filter((d) => d.category !== 'coe' && !d.code.startsWith('COE-')).map((d) => d.id), targetFyId);
       const coe = computeDepartmentMetrics(db.departments.filter((d) => d.category === 'coe' || d.code.startsWith('COE-')).map((d) => d.id), targetFyId);
       return [
-        { sl_no: 1, segment: 'Academic Schools & Departments', ...academic },
-        { sl_no: 2, segment: 'Centres / Offices of Excellence', ...coe },
-        { sl_no: 3, segment: 'TOTAL INSTITUTIONAL CAMPUS BUDGET', ...overall },
+        pickCampusRow(1, 'Academic Schools & Departments', academic),
+        pickCampusRow(2, 'Centres / Offices of Excellence', coe),
+        pickCampusRow(3, 'TOTAL INSTITUTIONAL CAMPUS BUDGET', overall),
       ];
     }
 
@@ -873,16 +904,57 @@ export function getReportDataset(
           speakers.length > 0
             ? speakers.map((s) => s.resource_person_name).filter(Boolean).join(', ')
             : (n.event_details?.resource_person_name || '—');
-        const annexCount = rep ? annexuresAll.filter((a) => a.activity_report_id === rep.id).length : 0;
+
+        const repAnnexures = rep
+          ? annexuresAll
+              .filter((a) => a.activity_report_id === rep.id)
+              .map((a) => ({
+                id: a.id,
+                category: a.category,
+                original_filename: a.original_filename,
+                mime_type: a.mime_type,
+                file_size: a.file_size,
+                gps_status: a.gps_status || null,
+                download_url: `/api/activity-reports/nfa/${n.id}/annexures/${a.id}/file`,
+              }))
+          : [];
+
+        const posterDoc = n.poster_attachment
+          ? {
+              filename: n.poster_attachment.original_filename || 'Event Poster',
+              mime_type: n.poster_attachment.mime_type || 'application/octet-stream',
+              download_url: `/api/nfas/${n.id}/poster`,
+            }
+          : null;
+
+        const supportingDocs = Array.isArray(n.supporting_documents)
+          ? n.supporting_documents.map((d: any) => ({
+              id: d.id,
+              original_filename: d.original_filename || d.filename || 'Supporting Document',
+              mime_type: d.mime_type || 'application/pdf',
+              download_url: `/api/nfas/${n.id}/attachments/supporting/${d.id}`,
+            }))
+          : [];
 
         // Strictly never present an unverified or incomplete report as Verified
-        let reportVerificationLabel = 'NOT SUBMITTED';
+        const submissionLabel = rep
+          ? (rep.submission_status || 'draft').replace(/_/g, ' ').toUpperCase()
+          : 'NOT STARTED';
+
+        let verificationLabel = 'NOT SUBMITTED';
         if (rep) {
-          if (rep.verification_status === 'verified') reportVerificationLabel = 'VERIFIED';
-          else if (rep.submission_status === 'submitted') reportVerificationLabel = 'PENDING VERIFICATION';
-          else if (rep.submission_status === 'returned') reportVerificationLabel = 'RETURNED FOR REVISION';
-          else reportVerificationLabel = 'DRAFT';
+          if (rep.verification_status === 'verified') verificationLabel = 'VERIFIED';
+          else if (rep.submission_status === 'submitted') verificationLabel = 'PENDING VERIFICATION';
+          else if (rep.submission_status === 'returned') verificationLabel = 'RETURNED FOR REVISION';
+          else verificationLabel = 'DRAFT';
         }
+
+        const docParts: string[] = [];
+        if (rep) docParts.push(`Activity Report (v${rep.version || 1})`);
+        if (posterDoc) docParts.push('Poster');
+        if (repAnnexures.length > 0) docParts.push(`${repAnnexures.length} Annexure${repAnnexures.length === 1 ? '' : 's'}`);
+        if (supportingDocs.length > 0) docParts.push(`${supportingDocs.length} Supporting Doc${supportingDocs.length === 1 ? '' : 's'}`);
+        const documentsSummary = docParts.length > 0 ? docParts.join(' · ') : 'No Documents Uploaded';
 
         return {
           sl_no: idx + 1,
@@ -897,13 +969,18 @@ export function getReportDataset(
           resource_person: speakerLabel,
           venue: rep?.venue || n.event_details?.venue || 'Campus',
           participants: rep?.total_participants ?? '—',
-          annexures_count: annexCount,
           status: n.status.toUpperCase(),
-          completion: (n.event_completion_status || 'scheduled').toUpperCase(),
-          report_status: reportVerificationLabel,
+          completion: (n.event_completion_status || 'not_started').toUpperCase(),
+          submission_status: submissionLabel,
+          report_status: verificationLabel,
           verified_by: rep?.verification_status === 'verified' ? (rep.verified_by_name || 'Verified') : '—',
+          annexures_count: repAnnexures.length,
+          documents_summary: documentsSummary,
           has_activity_report: Boolean(rep),
           is_verified_report: Boolean(rep && rep.verification_status === 'verified'),
+          poster_document: posterDoc,
+          annexures: repAnnexures,
+          supporting_documents: supportingDocs,
         };
       });
     }
@@ -1006,16 +1083,16 @@ export function getReportDataset(
         if (user.role === 'hod') return l.department_id === user.department_id;
         return l.changed_by === user.name;
       });
-      return logs.slice(0, 200).map((l, idx) => ({
+      return logs.map((l, idx) => ({
         sl_no: idx + 1,
-        timestamp: l.created_at,
+        timestamp: l.created_at ? new Date(l.created_at).toISOString().replace('T', ' ').slice(0, 16) : '—',
         entity: l.entity_type.toUpperCase(),
-        department: l.department_id || '—',
+        department: l.department_id ? (deptMap.get(l.department_id)?.code || l.department_id) : '—',
         user: l.changed_by,
         role: l.role.toUpperCase(),
         action: l.approval_status,
         reason: l.reason,
-        amount: l.new_amount !== null ? `₹${Number(l.new_amount).toLocaleString('en-IN')}` : '—',
+        amount: l.new_amount !== null && l.new_amount !== undefined ? Number(l.new_amount) : null,
       }));
     }
 
@@ -1109,17 +1186,20 @@ export function getReportDataset(
  */
 export function isCountKey(k: string): boolean {
   const lower = k.toLowerCase();
+  if (lower.includes('amount')) return false;
   return (
     lower === 'sl_no' ||
     lower === 's_no' ||
     lower === 'sno' ||
     lower === 'id' ||
+    lower === 'participants' ||
+    lower.endsWith('_nfas') ||
     lower.includes('count') ||
-    lower.includes('submitted') ||
-    lower.includes('total_approved') ||
-    lower.includes('total_pending') ||
-    lower.includes('total_rejected') ||
-    lower.includes('events_completed') ||
+    lower === 'total_submitted' ||
+    lower === 'total_approved' ||
+    lower === 'total_pending' ||
+    lower === 'total_rejected' ||
+    lower === 'events_completed' ||
     lower.includes('days') ||
     lower.includes('percentage') ||
     lower.includes('utilization') ||
@@ -1273,6 +1353,13 @@ export function getHeaderLabel(k: string): string {
     available_balance: 'Available\nBalance',
     reporting_year: 'Academic\nYear',
     segment: 'Campus Segment',
+    submission_status: 'Report\nSubmission',
+    report_status: 'Verification\nStatus',
+    annexures_count: 'Annexures',
+    documents_summary: 'Uploaded\nDocuments',
+    participants: 'Participants',
+    events_completed_count: 'Events\nDone',
+    total_revenue: 'Recorded\nRevenue',
   };
 
   if (map[k]) return map[k];

@@ -199,8 +199,11 @@ function authorizeOfficialNfaPdfAccess(
   }
 
   // 3. Mandatory Post-Approval Event Poster Gate for Faculty (blocks ANY poster_status !== 'submitted')
-  const isEventNfa = (nfa.nfa_type || 'event') === 'event';
-  if (role === 'faculty' && isEventNfa && nfa.status === 'approved' && nfa.poster_status !== 'submitted') {
+  const normRole = String(role || '').trim().toLowerCase();
+  const isEventNfa = String(nfa.nfa_type || 'event').trim().toLowerCase() === 'event';
+  const isApproved = String(nfa.status || '').trim().toLowerCase() === 'approved';
+  const isPosterSubmitted = String(nfa.poster_status || '').trim().toLowerCase() === 'submitted';
+  if (normRole === 'faculty' && isEventNfa && isApproved && !isPosterSubmitted) {
     return {
       allowed: false,
       status: 403,

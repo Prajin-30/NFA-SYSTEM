@@ -9402,8 +9402,8 @@
         ` : ''}
       </div>
 
-      ${n.status === 'approved' && (n.nfa_type || 'event') === 'event' ? (() => {
-        const posterSubmitted = n.poster_status === 'submitted';
+      ${String(n.status || '').trim().toLowerCase() === 'approved' && String(n.nfa_type || 'event').trim().toLowerCase() === 'event' ? (() => {
+        const posterSubmitted = String(n.poster_status || '').trim().toLowerCase() === 'submitted';
         const posterPending = !posterSubmitted;
         const canUploadPoster = isOwner || ['super_admin', 'hod', 'deans_office'].includes(USER.role);
         const canProcessMedia = ['it_admin', 'super_admin', 'director', 'deans_office'].includes(USER.role);
@@ -9634,8 +9634,8 @@
 
     <div class="row" style="margin-top:24px;justify-content:space-between">
       <div class="row">
-        ${USER.role === 'faculty' && (n.nfa_type || 'event') === 'event' && n.status === 'approved' && n.poster_status !== 'submitted'
-          ? `<button class="secondary" disabled title="Upload and submit Approved Event Poster above to unlock Official Approved NFA PDF" style="opacity:0.65;cursor:not-allowed;">Upload Poster to Unlock PDF</button>`
+        ${isFacultyEventPdfLocked(n)
+          ? ''
           : `<button class="secondary" onclick="downloadPdf('${n.id}')">Download Official PDF</button>`}
         ${canEdit ? `<button class="secondary" onclick="editNfaModal('${n.id}')">Edit Details</button>` : ''}
         ${canDeleteNfa ? `<button class="danger" type="button" onclick="confirmDeleteNfa('${n.id}', '${n.status}')">Delete NFA</button>` : ''}
@@ -11299,6 +11299,15 @@
         toast('Media & IT notification retry triggered (' + (res.notification?.delivery_status || 'processed') + ').');
         openNfa(nfaId);
       } catch (e) { toast(e.message); }
+    }
+
+    function isFacultyEventPdfLocked(n) {
+      if (!n || !USER) return false;
+      const role = String(USER.role || '').trim().toLowerCase();
+      const nfaType = String(n.nfa_type || 'event').trim().toLowerCase();
+      const status = String(n.status || '').trim().toLowerCase();
+      const posterStatus = String(n.poster_status || '').trim().toLowerCase();
+      return role === 'faculty' && nfaType === 'event' && status === 'approved' && posterStatus !== 'submitted';
     }
 
     async function downloadPdf(id) {

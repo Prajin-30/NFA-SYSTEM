@@ -524,6 +524,35 @@ export type ResourcePersonPaymentStatus =
   | 'returned_for_correction'
   | 'payment_failed';
 
+export interface ResourcePersonAdditionalBankAccount {
+  id: string;
+  resource_person_id?: string;
+  nfa_id?: string;
+  account_label?: string;
+  account_holder_name: string;
+  bank_name: string;
+  encrypted_account_number: string;
+  iv: string;
+  auth_tag: string;
+  masked_account_number: string;
+  ifsc_code: string;
+  branch_name?: string;
+  is_primary?: boolean;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface ResourcePersonAdditionalBankAccountDTO {
+  id: string;
+  account_label?: string;
+  account_holder_name: string;
+  bank_name: string;
+  masked_account_number: string;
+  ifsc_code: string;
+  branch_name?: string;
+  is_primary?: boolean;
+}
+
 export interface ResourcePersonBankDetail {
   id: string;
   nfa_id: string;
@@ -547,6 +576,8 @@ export interface ResourcePersonBankDetail {
   ifsc_code?: string;
   branch_name?: string;
   remarks?: string;
+  // Additional Bank Accounts (supports 2-3 bank accounts per resource person)
+  bank_accounts?: ResourcePersonAdditionalBankAccount[];
   // Finance Honorarium Payment Tracking
   tracking_status?: ResourcePersonPaymentStatus;
   approved_honorarium?: number;
@@ -579,6 +610,8 @@ export interface ResourcePersonBankDetailDTO {
   ifsc_code?: string;
   branch_name?: string;
   remarks?: string;
+  // Additional Bank Accounts (masked)
+  bank_accounts?: ResourcePersonAdditionalBankAccountDTO[];
   // Payment Tracking
   tracking_status?: ResourcePersonPaymentStatus;
   approved_honorarium?: number;

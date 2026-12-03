@@ -19,6 +19,19 @@ export async function loadAllFromPostgres(client: pg.PoolClient): Promise<DB> {
   const uploadsRes = await client.query('SELECT * FROM budget_uploads');
   const changesRes = await client.query('SELECT * FROM budget_changes');
   const bankRes = await client.query('SELECT * FROM resource_person_bank_details');
+  let addBankRows: any[] = [];
+  try {
+    const addBankRes = await client.query('SELECT * FROM resource_person_additional_bank_accounts ORDER BY created_at ASC');
+    addBankRows = addBankRes.rows;
+  } catch {
+    addBankRows = [];
+  }
+  const addBanksByRpId = new Map<string, any[]>();
+  for (const ab of addBankRows) {
+    const arr = addBanksByRpId.get(ab.resource_person_id) || [];
+    arr.push(ab);
+    addBanksByRpId.set(ab.resource_person_id, arr);
+  }
   const invoicesRes = await client.query('SELECT * FROM purchase_invoices');
   const tokensRes = await client.query('SELECT * FROM revoked_tokens');
   const schoolsRes = await client.query('SELECT * FROM schools ORDER BY code ASC');
@@ -117,6 +130,7 @@ export async function loadAllFromPostgres(client: pg.PoolClient): Promise<DB> {
       approved_honorarium: b.approved_honorarium ? Number(b.approved_honorarium) : undefined,
       deductions: b.deductions ? Number(b.deductions) : undefined,
       net_payable_amount: b.net_payable_amount ? Number(b.net_payable_amount) : undefined,
+      bank_accounts: addBanksByRpId.get(b.id) || [],
     })) as any,
     purchase_invoices: invoicesRes.rows.map((i) => ({
       ...i,
@@ -562,6 +576,27 @@ export async function persistDiffToPostgres(client: pg.PoolClient, before: DB, a
         b.net_payable_amount !== undefined ? Number(b.net_payable_amount) : null,
         b.payment_date || null, b.payment_ref_utr || null, b.payment_remarks || null
       ]);
+
+      try {
+        await client.query('DELETE FROM resource_person_additional_bank_accounts WHERE resource_person_id = $1', [b.id]);
+        for (const ab of b.bank_accounts || []) {
+          await client.query(`
+            INSERT INTO resource_person_additional_bank_accounts (
+              id, resource_person_id, nfa_id, account_label, account_holder_name, bank_name,
+              encrypted_account_number, iv, auth_tag, masked_account_number, ifsc_code, branch_name, is_primary
+            )
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+          `, [
+            ab.id, b.id, b.nfa_id, ab.account_label || 'Additional Account',
+            ab.account_holder_name || '', ab.bank_name || '',
+            ab.encrypted_account_number || '', ab.iv || '', ab.auth_tag || '',
+            ab.masked_account_number || '', ab.ifsc_code || '', ab.branch_name || '',
+            Boolean(ab.is_primary)
+          ]);
+        }
+      } catch {
+        // Pre-migration 015 tolerance
+      }
     }
   }
 

@@ -32,6 +32,7 @@ import type {
   Nfa,
   NfaStatus,
   Role,
+  ResourcePersonAdditionalBankAccount,
   ResourcePersonBankDetail,
   ResourcePersonBankDetailDTO,
   SupportingDocument,
@@ -385,6 +386,16 @@ nfasRouter.get('/:id/bank-details', async (req: AuthedRequest, res) => {
     ifsc_code: d.ifsc_code,
     branch_name: d.branch_name,
     remarks: d.remarks,
+    bank_accounts: (d.bank_accounts || []).map((ab) => ({
+      id: ab.id,
+      account_label: ab.account_label || 'Additional Account',
+      account_holder_name: ab.account_holder_name,
+      bank_name: ab.bank_name,
+      masked_account_number: ab.masked_account_number,
+      ifsc_code: ab.ifsc_code,
+      branch_name: ab.branch_name || '',
+      is_primary: Boolean(ab.is_primary),
+    })),
     tracking_status: d.tracking_status || (d.has_bank_details === false ? 'details_pending' : 'details_submitted'),
     approved_honorarium: d.approved_honorarium,
     deductions: d.deductions,
@@ -494,6 +505,50 @@ nfasRouter.post('/:id/bank-details/:bankDetailId/reveal', async (req: AuthedRequ
   );
   if (!detail) return res.status(404).json({ error: 'Bank details not found for this NFA' });
 
+  const requestedAccountId = req.query.account_id ? String(req.query.account_id).trim() : '';
+  if (requestedAccountId && requestedAccountId !== detail.id) {
+    const addAcct = (detail.bank_accounts || []).find((a) => a.id === requestedAccountId);
+    if (!addAcct) {
+      return res.status(404).json({ error: 'Additional bank account not found for this resource person.' });
+    }
+    if (!addAcct.encrypted_account_number || !addAcct.iv || !addAcct.auth_tag) {
+      return res.status(400).json({ error: 'No encrypted credentials stored for this additional bank account.' });
+    }
+    await store.transact((db) => {
+      db.audit_logs.push({
+        id: uuid(),
+        entity_type: 'bank_detail',
+        entity_id: addAcct.id,
+        department_id: nfa.department_id,
+        old_amount: null,
+        new_amount: null,
+        difference: null,
+        changed_by: req.user!.id,
+        role: req.user!.role,
+        reason: `Confidential additional bank account (${addAcct.account_label || 'Additional'}) revealed for Resource Person "${detail.resource_person_name}" on NFA ${nfa.ref_no} by ${req.user!.name} (${req.user!.role}).`,
+        source: 'portal',
+        approval_status: 'revealed',
+        created_at: new Date().toISOString(),
+      });
+    });
+    try {
+      const plain = decryptAccountNumber(addAcct.encrypted_account_number, addAcct.iv, addAcct.auth_tag);
+      return res.json({
+        id: addAcct.id,
+        resource_person_id: detail.id,
+        resource_person_name: detail.resource_person_name,
+        account_label: addAcct.account_label || 'Additional Account',
+        account_holder_name: addAcct.account_holder_name,
+        bank_name: addAcct.bank_name,
+        account_number: plain,
+        ifsc_code: addAcct.ifsc_code,
+        branch_name: addAcct.branch_name || '',
+      });
+    } catch (err: any) {
+      return res.status(500).json({ error: 'Failed to decrypt additional bank account number: ' + err.message });
+    }
+  }
+
   if (detail.has_bank_details === false || !detail.encrypted_account_number || !detail.iv || !detail.auth_tag) {
     return res.status(400).json({ error: 'No bank account credentials stored for this resource person (marked not applicable).' });
   }
@@ -519,6 +574,17 @@ nfasRouter.post('/:id/bank-details/:bankDetailId/reveal', async (req: AuthedRequ
 
   try {
     const plainAccountNumber = decryptAccountNumber(detail.encrypted_account_number, detail.iv, detail.auth_tag);
+    const decryptedAdditional = (detail.bank_accounts || []).map((ab) => ({
+      id: ab.id,
+      account_label: ab.account_label || 'Additional Account',
+      account_holder_name: ab.account_holder_name,
+      bank_name: ab.bank_name,
+      account_number: (ab.encrypted_account_number && ab.iv && ab.auth_tag)
+        ? decryptAccountNumber(ab.encrypted_account_number, ab.iv, ab.auth_tag)
+        : '',
+      ifsc_code: ab.ifsc_code,
+      branch_name: ab.branch_name || '',
+    }));
     res.json({
       id: detail.id,
       resource_person_name: detail.resource_person_name,
@@ -528,11 +594,92 @@ nfasRouter.post('/:id/bank-details/:bankDetailId/reveal', async (req: AuthedRequ
       ifsc_code: detail.ifsc_code,
       branch_name: detail.branch_name,
       remarks: detail.remarks,
+      additional_accounts: decryptedAdditional,
     });
   } catch (err: any) {
     res.status(500).json({ error: 'Failed to decrypt bank account number: ' + err.message });
   }
 });
+
+function processAdditionalBankAccounts(
+  rawAccounts: any,
+  personName: string,
+  rpId: string,
+  nfaId: string,
+  existingAccounts: ResourcePersonAdditionalBankAccount[] | undefined,
+  seenBankKeys: Set<string>,
+  bankDisabled: boolean
+): { accounts: ResourcePersonAdditionalBankAccount[]; error?: string } {
+  if (bankDisabled || !Array.isArray(rawAccounts) || rawAccounts.length === 0) {
+    return { accounts: [] };
+  }
+  if (rawAccounts.length > 2) {
+    return { accounts: [], error: `Maximum 3 bank accounts (1 primary + 2 additional) allowed per resource person ("${personName}").` };
+  }
+
+  const out: ResourcePersonAdditionalBankAccount[] = [];
+  for (let i = 0; i < rawAccounts.length; i++) {
+    const ab = rawAccounts[i];
+    if (!ab) continue;
+    const rawAcct = ab.account_number ? String(ab.account_number).trim() : '';
+    const rawIfsc = ab.ifsc_code ? String(ab.ifsc_code).trim().toUpperCase() : '';
+    const rawBankName = ab.bank_name ? String(ab.bank_name).trim() : '';
+    const rawHolder = ab.account_holder_name ? String(ab.account_holder_name).trim() : '';
+    const rawBranch = ab.branch_name ? String(ab.branch_name).trim() : '';
+    const label = ab.account_label ? String(ab.account_label).trim() : `Additional Account ${i + 1}`;
+    const existing = ab.id ? (existingAccounts || []).find((e) => e.id === ab.id) : undefined;
+
+    if (rawAcct) {
+      const conf = ab.confirm_account_number !== undefined ? String(ab.confirm_account_number).trim() : rawAcct;
+      if (rawAcct !== conf) {
+        return { accounts: [], error: `Additional bank account #${i + 2} and confirmation do not match for "${personName}".` };
+      }
+      if (rawAcct.length < 6) {
+        return { accounts: [], error: `Invalid additional bank account #${i + 2} for "${personName}": must be at least 6 digits.` };
+      }
+      if (!validateIfsc(rawIfsc)) {
+        return { accounts: [], error: `Invalid IFSC Code "${rawIfsc}" on additional bank account #${i + 2} for "${personName}".` };
+      }
+      const dk = `${rawAcct.replace(/\s+/g, '')}::${rawIfsc}`;
+      if (seenBankKeys.has(dk)) {
+        return { accounts: [], error: `Duplicate bank account detected on additional account #${i + 2} for "${personName}".` };
+      }
+      seenBankKeys.add(dk);
+      const enc = encryptAccountNumber(rawAcct);
+      out.push({
+        id: existing?.id || uuid(),
+        resource_person_id: rpId,
+        nfa_id: nfaId,
+        account_label: label,
+        account_holder_name: rawHolder || personName,
+        bank_name: rawBankName,
+        encrypted_account_number: enc.encrypted_account_number,
+        iv: enc.iv,
+        auth_tag: enc.auth_tag,
+        masked_account_number: enc.masked_account_number,
+        ifsc_code: rawIfsc,
+        branch_name: rawBranch,
+        is_primary: false,
+        created_at: existing?.created_at || new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      });
+    } else if (existing && existing.encrypted_account_number) {
+      if (rawIfsc && !validateIfsc(rawIfsc)) {
+        return { accounts: [], error: `Invalid IFSC Code "${rawIfsc}" on additional bank account #${i + 2} for "${personName}".` };
+      }
+      out.push({
+        ...existing,
+        account_label: label || existing.account_label,
+        account_holder_name: rawHolder || existing.account_holder_name,
+        bank_name: rawBankName || existing.bank_name,
+        ifsc_code: rawIfsc || existing.ifsc_code,
+        branch_name: rawBranch || existing.branch_name,
+        updated_at: new Date().toISOString(),
+      });
+    }
+  }
+  return { accounts: out };
+}
 
 function withItems(nfaId: string) {
   return store.data.nfa_items.filter((i) => i.nfa_id === nfaId).sort((a, b) => a.sl_no - b.sl_no);
@@ -882,6 +1029,16 @@ nfasRouter.get('/:id', (req: AuthedRequest, res) => {
       ifsc_code: d.ifsc_code || '',
       branch_name: d.branch_name || '',
       remarks: d.remarks || '',
+      bank_accounts: (d.bank_accounts || []).map((ab) => ({
+        id: ab.id,
+        account_label: ab.account_label || 'Additional Account',
+        account_holder_name: ab.account_holder_name,
+        bank_name: ab.bank_name,
+        masked_account_number: ab.masked_account_number,
+        ifsc_code: ab.ifsc_code,
+        branch_name: ab.branch_name || '',
+        is_primary: Boolean(ab.is_primary),
+      })),
       tracking_status: d.tracking_status || (d.has_bank_details === false ? 'details_pending' : 'details_submitted'),
       approved_honorarium: d.approved_honorarium,
       deductions: d.deductions,
@@ -1387,7 +1544,7 @@ nfasRouter.post('/', requireRole('faculty', 'hod', 'dean', 'super_admin'), async
     nfa.point1 = b.point1 || b.purpose || '';
     nfa.point2 = b.point2 || b.description || '';
     nfa.point3 = b.point3 || b.justification || '';
-    nfa.point4 = b.point4 || '';
+    nfa.point4 = (b.point4 && String(b.point4).trim()) || 'The estimated expenditure details are attached as Annexure-I.';
     nfa.event_details = isPurchase ? undefined : (b.event_details || {
       activity_type: b.event_activity_type || '',
       resource_person_name: b.event_resource_person_name || '',
@@ -1448,7 +1605,7 @@ nfasRouter.post('/', requireRole('faculty', 'hod', 'dean', 'super_admin'), async
       point1: b.point1 || b.purpose || '',
       point2: b.point2 || b.description || '',
       point3: b.point3 || b.justification || '',
-      point4: b.point4 || '',
+      point4: (b.point4 && String(b.point4).trim()) || 'The estimated expenditure details are attached as Annexure-I.',
       event_details: isPurchase ? undefined : (b.event_details || {
         activity_type: b.event_activity_type || '',
         resource_person_name: b.event_resource_person_name || '',
@@ -1531,9 +1688,15 @@ nfasRouter.post('/', requireRole('faculty', 'hod', 'dean', 'super_admin'), async
         }
         seenBankKeys.add(dedupeBankKey);
 
+        const rpId = existing?.id || uuid();
+        const addRes = processAdditionalBankAccounts(
+          bd.bank_accounts, personName, rpId, nfa.id, existing?.bank_accounts, seenBankKeys, false
+        );
+        if (addRes.error) return res.status(400).json({ error: addRes.error });
+
         const enc = encryptAccountNumber(rawAcct);
         bankDetailEntries.push({
-          id: existing?.id || uuid(),
+          id: rpId,
           nfa_id: nfa.id,
           resource_person_name: personName,
           designation: bd.designation ? String(bd.designation).trim() : '',
@@ -1553,6 +1716,7 @@ nfasRouter.post('/', requireRole('faculty', 'hod', 'dean', 'super_admin'), async
           ifsc_code: rawIfsc,
           branch_name: bd.branch_name ? String(bd.branch_name).trim() : '',
           remarks: bd.remarks ? String(bd.remarks).trim() : '',
+          bank_accounts: addRes.accounts,
           tracking_status: existing?.tracking_status || 'details_submitted',
           approved_honorarium: honorarium,
           deductions: existing?.deductions || 0,
@@ -1567,6 +1731,12 @@ nfasRouter.post('/', requireRole('faculty', 'hod', 'dean', 'super_admin'), async
             error: `Invalid IFSC Code "${rawIfsc}" for "${personName}".`,
           });
         }
+        const addRes = processAdditionalBankAccounts(
+          bd.bank_accounts !== undefined ? bd.bank_accounts : existing.bank_accounts,
+          personName, existing.id, nfa.id, existing.bank_accounts, seenBankKeys, false
+        );
+        if (addRes.error) return res.status(400).json({ error: addRes.error });
+
         bankDetailEntries.push({
           ...existing,
           resource_person_name: personName,
@@ -1583,6 +1753,7 @@ nfasRouter.post('/', requireRole('faculty', 'hod', 'dean', 'super_admin'), async
           ifsc_code: rawIfsc || existing.ifsc_code,
           branch_name: bd.branch_name !== undefined ? String(bd.branch_name).trim() : existing.branch_name,
           remarks: bd.remarks !== undefined ? String(bd.remarks).trim() : existing.remarks,
+          bank_accounts: addRes.accounts,
           updated_at: new Date().toISOString(),
         });
       } else {
@@ -2062,6 +2233,15 @@ nfasRouter.put('/:id', async (req: AuthedRequest, res) => {
               if (!bankDisabled && bd.bank_name !== undefined) existing.bank_name = String(bd.bank_name).trim();
               if (bd.branch_name !== undefined) existing.branch_name = String(bd.branch_name).trim();
               if (bd.remarks !== undefined) existing.remarks = String(bd.remarks).trim();
+              if (bankDisabled) {
+                existing.bank_accounts = [];
+              } else if (Array.isArray(bd.bank_accounts)) {
+                const addRes = processAdditionalBankAccounts(
+                  bd.bank_accounts, personName, existing.id, nfa.id, existing.bank_accounts, seenBankKeys, false
+                );
+                if (addRes.error) return { error: 400, msg: addRes.error };
+                existing.bank_accounts = addRes.accounts;
+              }
               existing.updated_at = new Date().toISOString();
               updatedList.push(existing);
               continue;
@@ -2087,9 +2267,14 @@ nfasRouter.put('/:id', async (req: AuthedRequest, res) => {
               return { error: 400, msg: `Duplicate bank account detected for "${personName}".` };
             }
             seenBankKeys.add(dk);
+            const newRpId = uuid();
+            const addRes = processAdditionalBankAccounts(
+              bd.bank_accounts, personName, newRpId, nfa.id, undefined, seenBankKeys, false
+            );
+            if (addRes.error) return { error: 400, msg: addRes.error };
             const enc = encryptAccountNumber(acct);
             updatedList.push({
-              id: uuid(),
+              id: newRpId,
               nfa_id: nfa.id,
               resource_person_name: personName,
               designation: bd.designation ? String(bd.designation).trim() : '',
@@ -2109,6 +2294,7 @@ nfasRouter.put('/:id', async (req: AuthedRequest, res) => {
               ifsc_code: ifsc,
               branch_name: bd.branch_name ? String(bd.branch_name).trim() : '',
               remarks: bd.remarks ? String(bd.remarks).trim() : '',
+              bank_accounts: addRes.accounts,
               tracking_status: 'details_submitted',
               approved_honorarium: honorarium,
               deductions: 0,

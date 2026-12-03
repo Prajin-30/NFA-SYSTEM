@@ -222,9 +222,10 @@ export function renderNfaPdf(
     'This initiative strengthens student academic competencies, supports research and curriculum objectives, and advances institutional accreditation requirements.';
   renderBullet(p3);
 
-  // Point 4: Annexure-I Reference & Total Amount
-  const p4 = (nfa.point4 || '').trim() ||
-    `The estimated expenditure details are attached as Annexure-I. (${formatAmount(nfa.total_amount || 0)})`;
+  // Point 4: Compulsory Standard Financial Implication & Annexure-I Statement
+  const standardAnnexureStatement = 'The estimated expenditure details are attached as Annexure-I.';
+  const rawP4 = (nfa.point4 || '').trim();
+  const p4 = rawP4 || standardAnnexureStatement;
   renderBullet(p4);
 
   // If Event NFA has Resource Person details, format as bullet point(s)

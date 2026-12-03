@@ -1,0 +1,1 @@
+DROP TABLE IF EXISTS resource_person_additional_bank_accounts;

@@ -783,17 +783,24 @@
       color: #475569;
       border: 1px solid transparent;
       border-radius: 6px;
-      padding: 8px 18px;
+      padding: 0 18px;
+      height: 40px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
       font-size: 13px;
       font-weight: 600;
       box-shadow: none;
       transform: none;
       cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
     }
 
     .reports-subtab-btn:hover {
-      background: #e2e8f0;
+      background: #eaf2ff;
       color: var(--primary-blue);
+      border-color: #93c5fd;
       box-shadow: none;
       transform: none;
     }
@@ -802,152 +809,170 @@
       background: var(--primary-blue);
       color: #ffffff;
       border-color: var(--primary-blue);
-      box-shadow: 0 1px 3px rgba(0, 61, 143, 0.22);
+      box-shadow: 0 2px 5px rgba(0, 61, 143, 0.22);
       transform: none;
     }
 
-    .report-workspace-grid {
-      display: grid;
-      grid-template-columns: 300px minmax(0, 1fr);
-      gap: 22px;
-      align-items: start;
-      width: 100%;
-      box-sizing: border-box;
-    }
-
-    .report-catalogue-sidebar {
-      position: sticky;
-      top: calc(var(--header-nav-offset, 112px) + 14px);
-      max-height: calc(100vh - var(--header-nav-offset, 112px) - var(--footer-height, 38px) - 28px);
-      overflow-y: auto;
-      overflow-x: hidden;
-      overscroll-behavior: contain;
-      background: #ffffff;
-      border: 1px solid #cbd5e1;
-      border-top: 3px solid var(--primary-blue);
-      border-radius: 10px;
-      padding: 0;
+    /* Clean Horizontal CHRIST Blue Navigation for Reports & Summaries */
+    .cu-pill-bar {
       display: flex;
-      flex-direction: column;
-      scrollbar-width: thin;
-      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
-      box-sizing: border-box;
-    }
-
-    .report-catalogue-header {
-      position: sticky;
-      top: 0;
-      z-index: 2;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
+      flex-wrap: wrap;
       gap: 8px;
+      align-items: center;
+    }
+
+    .cu-nav-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 38px;
+      padding: 8px 16px;
+      font-size: 12.5px;
+      font-weight: 600;
+      line-height: 1.25;
+      border-radius: 6px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #1f2937;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: none;
+      transform: none;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .cu-nav-btn:hover {
+      background: #eaf2ff;
+      color: var(--primary-blue);
+      border-color: #93c5fd;
+      box-shadow: none;
+      transform: none;
+    }
+
+    .cu-nav-btn.active {
+      background: var(--primary-blue);
+      color: #ffffff;
+      border-color: var(--primary-blue);
+      box-shadow: 0 2px 4px rgba(0, 61, 143, 0.2);
+      transform: none;
+    }
+
+    .cu-report-selector-panel {
       background: #f8fafc;
-      padding: 12px 14px;
-      border-bottom: 1px solid #e2e8f0;
-    }
-
-    .report-catalogue-title {
-      font-size: 11.5px;
-      font-weight: 700;
-      color: var(--primary-blue);
-      text-transform: uppercase;
-      letter-spacing: 0.6px;
-    }
-
-    .report-catalogue-count {
-      font-size: 11px;
-      font-weight: 700;
-      color: var(--primary-blue);
-      background: var(--light-blue);
-      padding: 2px 8px;
-      border-radius: 999px;
-    }
-
-    .report-catalogue-body {
-      padding: 10px 10px 14px;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 14px 16px;
+      margin-bottom: 16px;
       display: flex;
       flex-direction: column;
       gap: 12px;
     }
 
-    .report-cat-group + .report-cat-group {
-      border-top: 1px solid #f1f5f9;
-      padding-top: 10px;
-    }
-
-    .report-cat-heading {
-      font-size: 10.5px;
+    .cu-report-selector-label {
+      font-size: 11px;
       font-weight: 700;
-      color: #64748b;
+      color: #475569;
       text-transform: uppercase;
       letter-spacing: 0.55px;
-      padding: 2px 8px 6px;
+      margin-bottom: 6px;
     }
 
-    .report-nav-btn {
-      display: flex;
-      align-items: center;
-      justify-content: flex-start;
-      width: 100%;
-      text-align: left;
-      padding: 8px 10px 8px 12px;
-      font-size: 12.5px;
-      font-weight: 500;
-      border-radius: 6px;
-      line-height: 1.35;
-      white-space: normal;
-      word-break: normal;
-      overflow-wrap: break-word;
-      cursor: pointer;
-      background: transparent;
-      color: #334155;
-      border: 1px solid transparent;
-      border-left: 3px solid transparent;
-      box-shadow: none;
-      transform: none;
-      transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+    /* Analytics Charts Grid */
+    .analytics-charts-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
     }
 
-    .report-nav-btn:hover {
-      background: #f1f5f9;
-      border-color: #e2e8f0;
-      border-left-color: #93c5fd;
-      color: var(--primary-blue);
-      box-shadow: none;
-      transform: none;
-    }
-
-    .report-nav-btn.active {
-      background: #eaf2ff;
-      color: var(--primary-blue);
-      font-weight: 700;
-      border-color: #bfdbfe;
-      border-left: 4px solid var(--primary-blue);
-      box-shadow: none;
-      transform: none;
-    }
-
-    .report-main-panel {
+    .analytics-chart-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 16px 18px;
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 10px;
       min-width: 0;
     }
 
-    .mobile-report-selector-wrap {
+    .analytics-chart-card.full-width {
+      grid-column: 1 / -1;
+    }
+
+    .analytics-chart-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--primary-blue);
+      margin: 0;
+    }
+
+    .analytics-chart-sub {
+      font-size: 11.5px;
+      color: #64748b;
+      margin-top: 2px;
+    }
+
+    .analytics-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 11.5px;
+      color: #334155;
+      align-items: center;
+    }
+
+    .analytics-legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 500;
+    }
+
+    .analytics-legend-swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .cu-chart-tooltip {
+      position: fixed;
+      z-index: 12000;
+      pointer-events: none;
+      background: #0f172a;
+      color: #ffffff;
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      line-height: 1.4;
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.25);
       display: none;
+      max-width: 280px;
+    }
+
+    .util-bar-track {
+      width: 100%;
+      height: 8px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .util-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.25s ease;
     }
 
     @media (max-width: 960px) {
-      .report-workspace-grid {
+      .analytics-charts-grid {
         grid-template-columns: 1fr !important;
       }
-      .report-catalogue-sidebar {
-        display: none !important;
-      }
-      .mobile-report-selector-wrap {
-        display: block !important;
+      .cu-nav-btn {
+        white-space: normal;
+        text-align: center;
       }
     }
 
@@ -8221,20 +8246,12 @@
         <textarea name="nfaPoint2" id="nfaPoint2" rows="2" placeholder="Outline operational execution, infrastructure, venue, or technical arrangements (max 50 words)" oninput="updateWordCount('nfaPoint2', 'p2CountBadge', 50)"></textarea>
       </div>
 
-      <div style="margin-bottom:10px;">
+      <div>
         <div class="row" style="justify-content:space-between;margin-bottom:3px;">
           <label for="nfaPoint3" class="field-label" style="font-size:12px;font-weight:600;margin:0;">3. Justification of Need &amp; Institutional Value</label>
           <span id="p3CountBadge" class="word-badge">0 / 50 words</span>
         </div>
         <textarea name="nfaPoint3" id="nfaPoint3" rows="2" placeholder="Institutional impact, academic relevance, and rationale for sanctioning (max 50 words)" oninput="updateWordCount('nfaPoint3', 'p3CountBadge', 50)"></textarea>
-      </div>
-
-      <div>
-        <div class="row" style="justify-content:space-between;margin-bottom:3px;">
-          <label for="nfaPoint4" class="field-label" style="font-size:12px;font-weight:600;margin:0;">4. Financial Implication &amp; Annexure Statement</label>
-          <span id="p4CountBadge" class="word-badge">8 / 50 words</span>
-        </div>
-        <textarea name="nfaPoint4" id="nfaPoint4" rows="2" placeholder="The estimated expenditure details are attached as Annexure-I. (max 50 words)" oninput="updateWordCount('nfaPoint4', 'p4CountBadge', 50)">The estimated expenditure details are attached as Annexure-I.</textarea>
       </div>
     </div>
 
@@ -8658,66 +8675,80 @@
       }
     }
 
-    function updateNfaBudgetStatusBanner() {
+    async function updateNfaBudgetStatusBanner() {
       const statusEl = document.getElementById('nfaBudgetStatusCard');
       if (!statusEl) return;
       const catId = document.getElementById('nfaCat')?.value;
       const subcatId = document.getElementById('nfaSubcat')?.value;
-      if (!catId) {
+      const unitId = getSelectedOrgUnitId();
+      const fyId = document.getElementById('nfaFy')?.value || '';
+      if (!catId || !unitId) {
         statusEl.style.display = 'none';
         currentSelectedAvailableBudget = null;
         return;
       }
 
-      let alloc = 0, apprv = 0, pend = 0, avail = 0, label = '';
-      if (subcatId && subcatId !== '__direct__') {
-        const sub = (REF.subcategories || []).find(s => s.id === subcatId);
-        if (sub) {
-          alloc = sub.allocated_amount || 0;
-          apprv = sub.approved_amount || 0;
-          pend = sub.pending_amount || 0;
-          avail = Math.max(0, alloc - apprv - pend);
-          label = `Selected Budget Item: <strong>${escapeHtml(sub.name)}</strong>`;
-          currentSelectedAvailableBudget = avail;
-        }
-      } else {
-        const cat = (REF.categories || []).find(c => c.id === catId);
-        const unitId = getSelectedOrgUnitId();
-        const catSubs = (REF.subcategories || []).filter(s => s.budget_category_id === catId && (!unitId || s.department_id === unitId || !s.department_id));
-        if (catSubs.length > 0) {
-          alloc = catSubs.reduce((s, x) => s + (x.allocated_amount || 0), 0);
-          apprv = catSubs.reduce((s, x) => s + (x.approved_amount || 0), 0);
-          pend = catSubs.reduce((s, x) => s + (x.pending_amount || 0), 0);
-        }
-        avail = Math.max(0, alloc - apprv - pend);
-        label = `Main Category: <strong>${escapeHtml(cat?.name || 'Category')}</strong>`;
+      try {
+        const params = new URLSearchParams({
+          department_id: unitId,
+          financial_year_id: fyId,
+          budget_category_id: catId,
+        });
+        if (subcatId && subcatId !== '__direct__') params.set('budget_subcategory_id', subcatId);
+        const data = await api('/budgets/availability?' + params.toString());
+        if (!data || Array.isArray(data)) return;
+
+        const alloc = Number(data.allocated_amount) || 0;
+        const apprv = Number(data.approved_amount) || 0;
+        const pend = Number(data.pending_amount) || 0;
+        const avail = Math.max(0, alloc - apprv - pend);
+        const configured = Boolean(data.configured && alloc > 0);
+        const label = data.subcategory_name
+          ? `Selected Budget Item: <strong>${escapeHtml(data.subcategory_name)}</strong>`
+          : `Main Category: <strong>${escapeHtml(data.category_name || 'Category')}</strong>`;
         currentSelectedAvailableBudget = avail;
-      }
 
-      const amounts = [...document.querySelectorAll('#itemsWrap .it-a')].map(i => Number(i.value) || 0);
-      const total = amounts.reduce((s, a) => s + a, 0);
-      const isOver = currentSelectedAvailableBudget !== null && total > currentSelectedAvailableBudget;
+        const amounts = [...document.querySelectorAll('#itemsWrap .it-a')].map(i => Number(i.value) || 0);
+        const total = amounts.reduce((s, a) => s + a, 0);
+        const isNotConfigured = !configured || alloc <= 0;
+        const isFullyUtilized = configured && avail <= 0;
+        const isOver = configured && total > avail;
 
-      statusEl.style.display = 'block';
-      statusEl.style.background = isOver ? 'var(--danger-bg)' : '#f0fdf4';
-      statusEl.style.borderColor = isOver ? '#fca5a5' : '#86efac';
-      statusEl.style.color = isOver ? '#991b1b' : '#166534';
-      statusEl.innerHTML = `
-    <div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-      <div>
-        <span>${label}</span>
-        <div style="font-size:12px;margin-top:2px;">
-          Allocated: <strong>${inr(alloc)}</strong> | 
-          Approved: <strong style="color:var(--success)">${inr(apprv)}</strong> | 
-          Reserved: <strong style="color:var(--warning)">${inr(pend)}</strong> | 
-          Available: <strong style="color:${avail <= 0 ? 'var(--danger)' : '#166534'}">${inr(avail)}</strong>
+        let badgeHtml = `<span class="badge b-approved">Available</span>`;
+        let bg = '#f0fdf4', border = '#86efac', color = '#166534';
+        if (isNotConfigured) {
+          badgeHtml = `<span class="badge b-pending">No Budget Allocation Configured</span>`;
+          bg = '#fef3c7'; border = '#fcd34d'; color = '#92400e';
+        } else if (isFullyUtilized) {
+          badgeHtml = `<span class="badge b-rejected">Fully Utilized</span>`;
+          bg = 'var(--danger-bg)'; border = '#fca5a5'; color = '#991b1b';
+        } else if (isOver) {
+          badgeHtml = `<span class="badge b-rejected">Insufficient Budget (Shortfall: ${inr(total - avail)})</span>`;
+          bg = 'var(--danger-bg)'; border = '#fca5a5'; color = '#991b1b';
+        }
+
+        statusEl.style.display = 'block';
+        statusEl.style.background = bg;
+        statusEl.style.borderColor = border;
+        statusEl.style.color = color;
+        statusEl.innerHTML = `
+      <div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+        <div>
+          <span>${label}</span>
+          <div style="font-size:12px;margin-top:2px;">
+            Allocated: <strong>${inr(alloc)}</strong> |
+            Approved Debits: <strong style="color:var(--success)">${inr(apprv)}</strong> |
+            Pending Reserved: <strong style="color:var(--warning)">${inr(pend)}</strong> |
+            Available Balance: <strong style="color:${avail <= 0 ? 'var(--danger)' : '#166534'}">${inr(avail)}</strong>
+          </div>
         </div>
+        <div>${badgeHtml}</div>
       </div>
-      <div>
-        ${isOver ? `<span class="badge b-rejected">Over-budget by ${inr(total - avail)}</span>` : `<span class="badge b-approved">Funds Available</span>`}
-      </div>
-    </div>
-  `;
+    `;
+      } catch (e) {
+        statusEl.style.display = 'none';
+        currentSelectedAvailableBudget = null;
+      }
     }
 
     function toggleSdg(sdg, el) {
@@ -8999,7 +9030,7 @@
       const point1 = document.getElementById('nfaPoint1')?.value?.trim() || '';
       const point2 = document.getElementById('nfaPoint2')?.value?.trim() || '';
       const point3 = document.getElementById('nfaPoint3')?.value?.trim() || '';
-      const point4 = document.getElementById('nfaPoint4')?.value?.trim() || '';
+      const point4 = 'The estimated expenditure details are attached as Annexure-I.';
       const submittedByName = document.getElementById('nfaFacultyName').value.trim();
 
       if (deptId === '__custom__' && !customDeptName) return toast('Please enter the custom department name');
@@ -9009,7 +9040,6 @@
       if (countWords(point1) > 50) return toast(`Point 1 (Purpose) exceeds the 50-word limit (${countWords(point1)}/50). Please shorten.`);
       if (countWords(point2) > 50) return toast(`Point 2 (Logistics) exceeds the 50-word limit (${countWords(point2)}/50). Please shorten.`);
       if (countWords(point3) > 50) return toast(`Point 3 (Justification) exceeds the 50-word limit (${countWords(point3)}/50). Please shorten.`);
-      if (countWords(point4) > 50) return toast(`Point 4 (Expenditure Statement) exceeds the 50-word limit (${countWords(point4)}/50). Please shorten.`);
 
       const eventDetails = {
         resource_person_name: document.getElementById('eventResourcePerson')?.value?.trim() || '',
@@ -9378,7 +9408,7 @@
         <div style="display:flex;gap:10px;"><strong style="min-width:20px;color:var(--primary-blue);">1.</strong><div><strong style="color:#334155;">Purpose of Proposal:</strong> ${escapeHtml(n.point1 || n.purpose || '—')}</div></div>
         <div style="display:flex;gap:10px;"><strong style="min-width:20px;color:var(--primary-blue);">2.</strong><div><strong style="color:#334155;">Logistics &amp; Scheduling:</strong> ${escapeHtml(n.point2 || n.description || '—')}</div></div>
         <div style="display:flex;gap:10px;"><strong style="min-width:20px;color:var(--primary-blue);">3.</strong><div><strong style="color:#334155;">Justification &amp; Expected Outcomes:</strong> ${escapeHtml(n.point3 || n.justification || '—')}</div></div>
-        <div style="display:flex;gap:10px;"><strong style="min-width:20px;color:var(--primary-blue);">4.</strong><div><strong style="color:#334155;">Statement of Expenditure:</strong> ${escapeHtml(n.point4 || ('The total estimated expenditure for this proposal is ₹ ' + inr(n.total_amount) + ' as itemized in the annexure.'))}</div></div>
+        <div style="display:flex;gap:10px;"><strong style="min-width:20px;color:var(--primary-blue);">4.</strong><div><strong style="color:#334155;">Financial Implication &amp; Annexure Statement:</strong> ${escapeHtml(n.point4 || 'The estimated expenditure details are attached as Annexure-I.')}</div></div>
       </div>
     </div>
 
@@ -9624,6 +9654,24 @@
                 ${bd.payment_date ? `<div><span class="muted">Payment Date:</span> ${escapeHtml(bd.payment_date)}</div>` : ''}
                 ${bd.remarks ? `<div style="grid-column:1/-1"><span class="muted">Remarks:</span> ${escapeHtml(bd.remarks)}</div>` : ''}
               </div>
+              ${Array.isArray(bd.bank_accounts) && bd.bank_accounts.length > 0 ? `
+                <div style="margin-top:10px;padding-top:10px;border-top:1px dashed #cbd5e1;display:flex;flex-direction:column;gap:8px;">
+                  ${bd.bank_accounts.map((ab, abIdx) => `
+                    <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:4px;padding:8px 10px;">
+                      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+                        <strong style="font-size:12px;color:var(--primary-blue);">${escapeHtml(ab.account_label || ('Bank Account #' + (abIdx + 2)))}</strong>
+                        ${isFinanceOrAdmin ? `<button class="secondary" style="font-size:11px;padding:2px 8px;" onclick="revealBankDetail('${n.id}', '${bd.id}', '${ab.id}')">Reveal Account</button>` : ''}
+                      </div>
+                      <div class="grid2" style="gap:6px;font-size:12px;">
+                        <div><span class="muted">Holder:</span> <strong>${escapeHtml(ab.account_holder_name || '—')}</strong></div>
+                        <div><span class="muted">Bank:</span> <strong>${escapeHtml(ab.bank_name || '—')}</strong></div>
+                        <div><span class="muted">Account No:</span> <span id="acctNum_${ab.id}" style="font-family:monospace;font-weight:700;">${escapeHtml(ab.masked_account_number || '—')}</span></div>
+                        <div><span class="muted">IFSC:</span> <strong style="font-family:monospace;">${escapeHtml(ab.ifsc_code || '—')}</strong></div>
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+              ` : ''}
               `}
             </div>
             `;
@@ -9942,10 +9990,11 @@
       } catch (e) { toast(e.message); }
     }
 
-    async function revealBankDetail(nfaId, bankDetailId) {
+    async function revealBankDetail(nfaId, bankDetailId, accountId = '') {
       try {
-        const data = await api(`/nfas/${nfaId}/bank-details/${bankDetailId}/reveal`, { method: 'POST' });
-        const el = document.getElementById(`acctNum_${bankDetailId}`);
+        const qs = accountId ? `?account_id=${encodeURIComponent(accountId)}` : '';
+        const data = await api(`/nfas/${nfaId}/bank-details/${bankDetailId}/reveal${qs}`, { method: 'POST' });
+        const el = document.getElementById(`acctNum_${accountId || bankDetailId}`);
         if (el) {
           el.innerHTML = `<span style="background:#fef08a;color:#854d0e;padding:2px 6px;border-radius:4px;font-weight:700;">${escapeHtml(data.account_number)}</span> <button type="button" onclick="navigator.clipboard.writeText('${escapeHtml(data.account_number)}');toast('Account number copied!');" style="margin-left:6px;font-size:10px;padding:2px 6px;" class="secondary">Copy</button>`;
         }
@@ -10306,14 +10355,6 @@
         </div>
         <textarea name="editPoint3" id="editPoint3" rows="2" oninput="updateWordCount('editPoint3', 'editPoint3Badge')">${escapeHtml(p3)}</textarea>
       </div>
-
-      <div style="margin-bottom:6px;">
-        <div class="row" style="justify-content:space-between;align-items:center;">
-          <label for="editPoint4" class="field-label" style="margin:0;font-weight:600;">4. Statement of Total Expenditure</label>
-          <span class="word-badge" id="editPoint4Badge">${countWords(p4)}/50 words</span>
-        </div>
-        <textarea name="editPoint4" id="editPoint4" rows="2" oninput="updateWordCount('editPoint4', 'editPoint4Badge')">${escapeHtml(p4)}</textarea>
-      </div>
     </div>
 
     <!-- Event Details Card -->
@@ -10502,7 +10543,7 @@
       const point1 = document.getElementById('editPoint1')?.value?.trim() || '';
       const point2 = document.getElementById('editPoint2')?.value?.trim() || '';
       const point3 = document.getElementById('editPoint3')?.value?.trim() || '';
-      const point4 = document.getElementById('editPoint4')?.value?.trim() || '';
+      const point4 = 'The estimated expenditure details are attached as Annexure-I.';
 
       const deptIdVal = document.getElementById('editNfaDept')?.value;
       const fyIdVal = document.getElementById('editNfaFy')?.value;
@@ -11397,17 +11438,241 @@
 
     // ---------------- REPORTS & ANALYTICS VIEW ----------------
     let currentReportsAnalyticsSubTab = 'summary';
-    let currentSummaryScope = 'department';
+    let currentSummaryScope = '';
     let currentSummaryTargetId = null;
     let currentSummaryFyId = null;
+    let currentSummaryBudgetTypeId = 'all';
     let currentSummaryIncludeAllFaculty = false;
     let currentSelectedReport = 'nfa_activity';
-    let currentReportScope = 'campus';
+    let currentReportCategory = 'NFA Proposals & Approvals';
+    let currentReportScope = '';
     let currentReportTargetId = null;
     let currentReportFyId = null;
     let currentReportIncludeAllFaculty = false;
     let currentReportNfaRefFilter = '';
     let currentReportVerifiedOnly = false;
+
+    function ensureChartTooltipEl() {
+      let el = document.getElementById('cuChartTooltip');
+      if (!el) {
+        el = document.createElement('div');
+        el.id = 'cuChartTooltip';
+        el.className = 'cu-chart-tooltip';
+        document.body.appendChild(el);
+      }
+      return el;
+    }
+
+    function showCuChartTooltip(evt, encodedText) {
+      const el = ensureChartTooltipEl();
+      el.innerHTML = decodeURIComponent(encodedText || '');
+      el.style.display = 'block';
+      const pad = 14;
+      const x = Math.min(window.innerWidth - 290, (evt.clientX || 0) + pad);
+      const y = Math.min(window.innerHeight - 110, (evt.clientY || 0) + pad);
+      el.style.left = Math.max(8, x) + 'px';
+      el.style.top = Math.max(8, y) + 'px';
+    }
+
+    function hideCuChartTooltip() {
+      const el = document.getElementById('cuChartTooltip');
+      if (el) el.style.display = 'none';
+    }
+
+    function compactInr(val) {
+      const n = Number(val) || 0;
+      const abs = Math.abs(n);
+      if (abs >= 10000000) return '₹' + (n / 10000000).toFixed(2) + ' Cr';
+      if (abs >= 100000) return '₹' + (n / 100000).toFixed(2) + ' L';
+      if (abs >= 1000) return '₹' + (n / 1000).toFixed(1) + 'K';
+      return '₹' + n.toLocaleString('en-IN');
+    }
+
+    function buildStackedBudgetChartSvg(rows, labelKey, title) {
+      const validRows = (rows || []).filter(r => (Number(r.allocated) || 0) > 0 || (Number(r.approved) || 0) > 0 || (Number(r.pending) || 0) > 0);
+      if (validRows.length === 0) {
+        return `<div style="padding:28px 16px;text-align:center;color:#64748b;font-size:12.5px;background:#f8fafc;border-radius:6px;">No allocated budget data recorded for the selected filters.</div>`;
+      }
+
+      const maxVal = Math.max(...validRows.map(r => Math.max(Number(r.allocated) || 0, (Number(r.approved) || 0) + (Number(r.pending) || 0))), 1);
+      const rowH = 34;
+      const padLeft = 136;
+      const padRight = 92;
+      const padTop = 10;
+      const padBottom = 26;
+      const svgW = 680;
+      const barAreaW = svgW - padLeft - padRight;
+      const svgH = padTop + validRows.length * rowH + padBottom;
+
+      const gridTicks = [0, 0.25, 0.5, 0.75, 1];
+      const gridHtml = gridTicks.map(t => {
+        const x = padLeft + t * barAreaW;
+        return `
+          <line x1="${x}" y1="${padTop}" x2="${x}" y2="${svgH - padBottom}" stroke="#e2e8f0" stroke-dasharray="3,3" />
+          <text x="${x}" y="${svgH - 8}" text-anchor="middle" font-size="10" fill="#64748b">${escapeHtml(compactInr(maxVal * t))}</text>
+        `;
+      }).join('');
+
+      const barsHtml = validRows.map((r, idx) => {
+        const y = padTop + idx * rowH + 5;
+        const barH = 20;
+        const alloc = Number(r.allocated) || 0;
+        const appr = Number(r.approved) || 0;
+        const pend = Number(r.pending) || 0;
+        const avail = Math.max(0, Number(r.available) || 0);
+
+        const apprW = Math.max(0, (appr / maxVal) * barAreaW);
+        const pendW = Math.max(0, (pend / maxVal) * barAreaW);
+        const availW = Math.max(0, (avail / maxVal) * barAreaW);
+        const totalW = Math.min(barAreaW, apprW + pendW + availW);
+
+        const rawLabel = String(r[labelKey] || r.code || r.category_name || 'Unit');
+        const shortLabel = rawLabel.length > 20 ? rawLabel.slice(0, 19) + '…' : rawLabel;
+        const utilPct = alloc > 0 ? Math.round(((appr + pend) / alloc) * 1000) / 10 : 0;
+        const tip = encodeURIComponent(
+          `<strong>${escapeHtml(rawLabel)}</strong><br>` +
+          `Allocated: <strong>${inr(alloc)}</strong><br>` +
+          `Approved: <strong>${inr(appr)}</strong><br>` +
+          `Pending Reserved: <strong>${inr(pend)}</strong><br>` +
+          `Available: <strong>${inr(avail)}</strong> (${utilPct}% utilized)`
+        );
+
+        return `
+          <g style="cursor:pointer;" onmousemove="showCuChartTooltip(event, '${tip}')" onmouseleave="hideCuChartTooltip()">
+            <text x="${padLeft - 8}" y="${y + 14}" text-anchor="end" font-size="11.5" font-weight="600" fill="#1f2937">${escapeHtml(shortLabel)}</text>
+            <rect x="${padLeft}" y="${y}" width="${barAreaW}" height="${barH}" rx="4" fill="#f1f5f9" />
+            ${apprW > 0 ? `<rect x="${padLeft}" y="${y}" width="${apprW}" height="${barH}" rx="3" fill="#1e7e51" />` : ''}
+            ${pendW > 0 ? `<rect x="${padLeft + apprW}" y="${y}" width="${pendW}" height="${barH}" fill="#d97706" />` : ''}
+            ${availW > 0 ? `<rect x="${padLeft + apprW + pendW}" y="${y}" width="${availW}" height="${barH}" rx="3" fill="#003d8f" opacity="0.82" />` : ''}
+            <text x="${padLeft + Math.max(totalW, 2) + 6}" y="${y + 14}" font-size="11" font-weight="700" fill="#0f172a">${escapeHtml(compactInr(alloc))}</text>
+          </g>
+        `;
+      }).join('');
+
+      return `
+        <svg viewBox="0 0 ${svgW} ${svgH}" style="width:100%;height:auto;display:block;" role="img" aria-label="${escapeHtml(title)}">
+          ${gridHtml}
+          ${barsHtml}
+        </svg>
+      `;
+    }
+
+    function buildDonutChartSvg(segments, centerTop, centerBottom, ariaTitle) {
+      const total = segments.reduce((s, x) => s + (Number(x.value) || 0), 0);
+      const r = 56;
+      const cx = 80;
+      const cy = 80;
+      const circumference = 2 * Math.PI * r;
+
+      let offset = 0;
+      const arcs = total > 0 ? segments.filter(s => Number(s.value) > 0).map(s => {
+        const val = Number(s.value) || 0;
+        const frac = val / total;
+        const dash = frac * circumference;
+        const pct = Math.round(frac * 1000) / 10;
+        const tip = encodeURIComponent(`<strong>${escapeHtml(s.label)}</strong><br>${escapeHtml(s.display || String(val))} (${pct}%)`);
+        const seg = `
+          <circle cx="${cx}" cy="${cy}" r="${r}" fill="transparent" stroke="${s.color}" stroke-width="20"
+            stroke-dasharray="${dash} ${circumference - dash}" stroke-dashoffset="${-offset}"
+            transform="rotate(-90 ${cx} ${cy})" style="cursor:pointer;"
+            onmousemove="showCuChartTooltip(event, '${tip}')" onmouseleave="hideCuChartTooltip()" />
+        `;
+        offset += dash;
+        return seg;
+      }).join('') : `<circle cx="${cx}" cy="${cy}" r="${r}" fill="transparent" stroke="#e2e8f0" stroke-width="20" />`;
+
+      const legendHtml = segments.map(s => {
+        const val = Number(s.value) || 0;
+        const pct = total > 0 ? Math.round((val / total) * 1000) / 10 : 0;
+        return `
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid #f1f5f9;font-size:12px;">
+            <span class="analytics-legend-item"><span class="analytics-legend-swatch" style="background:${s.color};"></span>${escapeHtml(s.label)}</span>
+            <strong style="color:#0f172a;white-space:nowrap;">${escapeHtml(s.display || String(val))} <span style="font-weight:500;color:#64748b;">(${pct}%)</span></strong>
+          </div>
+        `;
+      }).join('');
+
+      return `
+        <div style="display:flex;align-items:center;gap:18px;flex-wrap:wrap;">
+          <svg viewBox="0 0 160 160" style="width:146px;height:146px;flex-shrink:0;" role="img" aria-label="${escapeHtml(ariaTitle)}">
+            ${arcs}
+            <text x="${cx}" y="${cy - 4}" text-anchor="middle" font-size="18" font-weight="800" fill="#003d8f">${escapeHtml(String(centerTop))}</text>
+            <text x="${cx}" y="${cy + 14}" text-anchor="middle" font-size="10.5" font-weight="600" fill="#64748b">${escapeHtml(String(centerBottom))}</text>
+          </svg>
+          <div style="flex:1;min-width:160px;">
+            ${legendHtml}
+          </div>
+        </div>
+      `;
+    }
+
+    function buildFyTrendLineSvg(fyTrends) {
+      const list = Array.isArray(fyTrends) ? fyTrends : [];
+      if (list.length === 0) {
+        return `<div style="padding:24px;text-align:center;color:#64748b;font-size:12.5px;background:#f8fafc;border-radius:6px;">No academic year trend data configured.</div>`;
+      }
+      const svgW = 540;
+      const svgH = 210;
+      const padL = 62;
+      const padR = 24;
+      const padT = 18;
+      const padB = 34;
+      const plotW = svgW - padL - padR;
+      const plotH = svgH - padT - padB;
+
+      const maxVal = Math.max(...list.flatMap(f => [Number(f.allocated) || 0, Number(f.approved) || 0, Number(f.revenue) || 0]), 1);
+      const stepX = list.length > 1 ? plotW / (list.length - 1) : plotW / 2;
+
+      const pt = (idx, val) => {
+        const x = list.length > 1 ? padL + idx * stepX : padL + plotW / 2;
+        const y = padT + plotH - ((Number(val) || 0) / maxVal) * plotH;
+        return [x, y];
+      };
+
+      const makePath = (key) => list.map((f, i) => {
+        const [x, y] = pt(i, f[key]);
+        return `${i === 0 ? 'M' : 'L'}${x.toFixed(1)},${y.toFixed(1)}`;
+      }).join(' ');
+
+      const yTicks = [0, 0.5, 1].map(t => {
+        const y = padT + plotH - t * plotH;
+        return `
+          <line x1="${padL}" y1="${y}" x2="${svgW - padR}" y2="${y}" stroke="#e2e8f0" stroke-dasharray="3,3" />
+          <text x="${padL - 8}" y="${y + 4}" text-anchor="end" font-size="10" fill="#64748b">${escapeHtml(compactInr(maxVal * t))}</text>
+        `;
+      }).join('');
+
+      const pointsHtml = list.map((f, i) => {
+        const [xA, yA] = pt(i, f.allocated);
+        const [xP, yP] = pt(i, f.approved);
+        const [xR, yR] = pt(i, f.revenue);
+        const tip = encodeURIComponent(
+          `<strong>AY ${escapeHtml(f.label)}</strong><br>` +
+          `Allocated: <strong>${inr(f.allocated)}</strong><br>` +
+          `Approved Spend: <strong>${inr(f.approved)}</strong><br>` +
+          `Pending Reserved: <strong>${inr(f.pending)}</strong><br>` +
+          `Revenue: <strong>${inr(f.revenue)}</strong>`
+        );
+        return `
+          <g style="cursor:pointer;" onmousemove="showCuChartTooltip(event, '${tip}')" onmouseleave="hideCuChartTooltip()">
+            <circle cx="${xA}" cy="${yA}" r="4.5" fill="#003d8f" stroke="#ffffff" stroke-width="1.5" />
+            <circle cx="${xP}" cy="${yP}" r="4.5" fill="#1e7e51" stroke="#ffffff" stroke-width="1.5" />
+            <circle cx="${xR}" cy="${yR}" r="4" fill="#d97706" stroke="#ffffff" stroke-width="1.5" />
+            <text x="${xA}" y="${svgH - 10}" text-anchor="middle" font-size="11" font-weight="${f.is_active ? '700' : '500'}" fill="${f.is_active ? '#003d8f' : '#475569'}">${escapeHtml(f.label)}</text>
+          </g>
+        `;
+      }).join('');
+
+      return `
+        <svg viewBox="0 0 ${svgW} ${svgH}" style="width:100%;height:auto;display:block;" role="img" aria-label="Academic Year Financial Trends">
+          ${yTicks}
+          ${list.length > 1 ? `<path d="${makePath('allocated')}" fill="none" stroke="#003d8f" stroke-width="2.5" />` : ''}
+          ${list.length > 1 ? `<path d="${makePath('approved')}" fill="none" stroke="#1e7e51" stroke-width="2.5" />` : ''}
+          ${list.length > 1 ? `<path d="${makePath('revenue')}" fill="none" stroke="#d97706" stroke-width="2" stroke-dasharray="5,3" />` : ''}
+          ${pointsHtml}
+        </svg>
+      `;
+    }
 
     async function switchReportsAnalyticsTab(subTab) {
       currentReportsAnalyticsSubTab = subTab;
@@ -11416,16 +11681,13 @@
     }
 
     async function renderExcel(main) {
-      const isSenior = ['super_admin', 'director', 'finance', 'finance_head'].includes(USER.role);
-      const isDean = ['dean', 'associate_dean', 'deans_office'].includes(USER.role);
-
       const subTabsHtml = `
         <div class="reports-subtab-bar" role="tablist" aria-label="Reports & Analytics Sections">
           <button type="button" role="tab" aria-selected="${currentReportsAnalyticsSubTab === 'summary'}" class="reports-subtab-btn ${currentReportsAnalyticsSubTab === 'summary' ? 'active' : ''}" onclick="switchReportsAnalyticsTab('summary')">
             Summary Generation
           </button>
           <button type="button" role="tab" aria-selected="${currentReportsAnalyticsSubTab === 'reports'}" class="reports-subtab-btn ${currentReportsAnalyticsSubTab === 'reports' ? 'active' : ''}" onclick="switchReportsAnalyticsTab('reports')">
-            Report Generation (14 Reports)
+            Report Generation
           </button>
           <button type="button" role="tab" aria-selected="${currentReportsAnalyticsSubTab === 'excel'}" class="reports-subtab-btn ${currentReportsAnalyticsSubTab === 'excel' ? 'active' : ''}" onclick="switchReportsAnalyticsTab('excel')">
             Excel Import / Export
@@ -11545,6 +11807,7 @@
         const qParts = [`scope=${encodeURIComponent(currentSummaryScope)}`];
         if (currentSummaryTargetId) qParts.push(`id=${encodeURIComponent(currentSummaryTargetId)}`);
         if (currentSummaryFyId) qParts.push(`fy_id=${encodeURIComponent(currentSummaryFyId)}`);
+        if (currentSummaryBudgetTypeId && currentSummaryBudgetTypeId !== 'all') qParts.push(`budget_type_id=${encodeURIComponent(currentSummaryBudgetTypeId)}`);
         if (currentSummaryIncludeAllFaculty) qParts.push('include_all_faculty=true');
         summaryData = await api(`/reports/summary/overview?${qParts.join('&')}`);
       } catch (err) {
@@ -11563,13 +11826,33 @@
       const detailedNfas = summaryData?.detailed_nfas || [];
       const categories = summaryData?.categories || [];
       const departmentsList = summaryData?.departments || [];
+      const analytics = summaryData?.analytics || {
+        department_comparison: [],
+        school_comparison: [],
+        fy_trends: [],
+        nfa_status_distribution: { approved: m.approved_nfas, pending: m.pending_nfas, rejected: m.rejected_nfas, total: m.total_nfas },
+        nfa_type_distribution: { event_count: m.event_nfas_count, purchase_count: m.purchase_nfas_count, event_amount: 0, purchase_amount: 0 },
+        revenue_breakdown: { total: m.total_revenue, verified: m.verified_revenue, pending: m.pending_revenue, returned: m.returned_revenue },
+        honorarium_summary: { recipient_count: 0, total_honorarium: 0, disbursed_amount: 0, pending_disbursement: 0 },
+        purchase_summary: { purchase_nfa_count: m.purchase_nfas_count, purchase_nfa_amount: 0, invoices_paid: m.invoices_paid, invoices_pending: m.invoices_pending, invoices_total: m.invoices_paid + m.invoices_pending },
+      };
+
+      const chartPrimaryRows = (currentSummaryScope === 'campus' || currentSummaryScope === 'school') && analytics.department_comparison.length > 0
+        ? analytics.department_comparison
+        : categories;
+      const chartPrimaryLabelKey = (currentSummaryScope === 'campus' || currentSummaryScope === 'school') && analytics.department_comparison.length > 0
+        ? 'code'
+        : 'category_name';
+      const chartPrimaryTitle = (currentSummaryScope === 'campus' || currentSummaryScope === 'school') && analytics.department_comparison.length > 0
+        ? 'Department-wise Budget Allocation, Expenditure & Available Balance'
+        : 'Category-wise Budget Allocation, Expenditure & Available Balance';
 
       let html = `
         <div class="card" style="margin-bottom:20px;">
           <div class="card-header" style="flex-wrap:wrap;gap:12px;">
             <div>
               <h2 class="card-title" style="color:var(--primary-blue);">Institutional Summary Generation</h2>
-              <div class="card-sub">Generate real-time executive summaries at Campus, School, Department, and Centre levels</div>
+              <div class="card-sub">Generate real-time executive summaries and visual analytics at Campus, School, Department, and Centre levels</div>
             </div>
           </div>
 
@@ -11577,35 +11860,33 @@
           <div style="background:#f8fafc;padding:18px 20px;border-radius:8px;border:1px solid #e2e8f0;margin-bottom:20px;">
             <!-- Scope Section -->
             <div style="margin-bottom:14px;">
-              <div style="font-size:11.5px;font-weight:700;color:#475569;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px;">
-                Scope
-              </div>
-              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <div class="cu-report-selector-label">Scope</div>
+              <div class="cu-pill-bar">
                 ${isSenior ? `
-                  <button type="button" class="${currentSummaryScope === 'campus' ? 'primary' : 'secondary'}" style="font-size:12.5px;font-weight:${currentSummaryScope === 'campus' ? '600' : '500'};padding:7px 16px;border-radius:6px;${currentSummaryScope === 'campus' ? 'background:var(--primary-blue);color:#ffffff;border:1px solid var(--primary-blue);' : 'background:#ffffff;color:#334155;border:1px solid #cbd5e1;'}" onclick="onSummaryScopeChange('campus')">
+                  <button type="button" class="cu-nav-btn ${currentSummaryScope === 'campus' ? 'active' : ''}" onclick="onSummaryScopeChange('campus')">
                     Campus
                   </button>
                 ` : ''}
                 ${(isSenior || isDean) ? `
-                  <button type="button" class="${currentSummaryScope === 'school' ? 'primary' : 'secondary'}" style="font-size:12.5px;font-weight:${currentSummaryScope === 'school' ? '600' : '500'};padding:7px 16px;border-radius:6px;${currentSummaryScope === 'school' ? 'background:var(--primary-blue);color:#ffffff;border:1px solid var(--primary-blue);' : 'background:#ffffff;color:#334155;border:1px solid #cbd5e1;'}" onclick="onSummaryScopeChange('school')">
+                  <button type="button" class="cu-nav-btn ${currentSummaryScope === 'school' ? 'active' : ''}" onclick="onSummaryScopeChange('school')">
                     School-Wise
                   </button>
                 ` : ''}
-                <button type="button" class="${currentSummaryScope === 'department' ? 'primary' : 'secondary'}" style="font-size:12.5px;font-weight:${currentSummaryScope === 'department' ? '600' : '500'};padding:7px 16px;border-radius:6px;${currentSummaryScope === 'department' ? 'background:var(--primary-blue);color:#ffffff;border:1px solid var(--primary-blue);' : 'background:#ffffff;color:#334155;border:1px solid #cbd5e1;'}" onclick="onSummaryScopeChange('department')">
+                <button type="button" class="cu-nav-btn ${currentSummaryScope === 'department' ? 'active' : ''}" onclick="onSummaryScopeChange('department')">
                   Department
                 </button>
-                <button type="button" class="${currentSummaryScope === 'centre' ? 'primary' : 'secondary'}" style="font-size:12.5px;font-weight:${currentSummaryScope === 'centre' ? '600' : '500'};padding:7px 16px;border-radius:6px;${currentSummaryScope === 'centre' ? 'background:var(--primary-blue);color:#ffffff;border:1px solid var(--primary-blue);' : 'background:#ffffff;color:#334155;border:1px solid #cbd5e1;'}" onclick="onSummaryScopeChange('centre')">
+                <button type="button" class="cu-nav-btn ${currentSummaryScope === 'centre' ? 'active' : ''}" onclick="onSummaryScopeChange('centre')">
                   Centres / Offices
                 </button>
               </div>
             </div>
 
-            <!-- Organization & Academic Year Selectors (Side-by-Side Grid) -->
-            <div style="display:grid;grid-template-columns:${currentSummaryScope === 'campus' ? '1fr' : 'repeat(auto-fit, minmax(280px, 1fr))'};gap:14px;align-items:end;margin-bottom:14px;">
+            <!-- Organization, Academic Year & Financial Classification Selectors -->
+            <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(220px, 1fr));gap:14px;align-items:end;margin-bottom:14px;">
               ${currentSummaryScope === 'school' ? `
                 <div>
                   <label for="summarySchoolSelect" style="font-size:12px;font-weight:600;color:#334155;margin-bottom:6px;display:block;">School</label>
-                  <select id="summarySchoolSelect" name="summarySchool" aria-label="Select School for Summary" style="height:42px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;width:100%;padding:0 12px;margin:0;background:#ffffff;" onchange="onSummaryTargetChange(this.value)">
+                  <select id="summarySchoolSelect" name="summarySchool" aria-label="Select School for Summary" style="height:40px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;width:100%;padding:0 12px;margin:0;background:#ffffff;" onchange="onSummaryTargetChange(this.value)">
                     ${(REF.schools || []).map(s => `<option value="${s.id || s.code}" ${(currentSummaryTargetId === s.id || currentSummaryTargetId === s.code) ? 'selected' : ''}>${escapeHtml(s.name)} (${s.code})</option>`).join('')}
                   </select>
                 </div>
@@ -11614,7 +11895,7 @@
               ${currentSummaryScope === 'department' ? `
                 <div>
                   <label for="summaryDeptSelect" style="font-size:12px;font-weight:600;color:#334155;margin-bottom:6px;display:block;">Department</label>
-                  <select id="summaryDeptSelect" name="summaryDept" aria-label="Select Department for Summary" style="height:42px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;width:100%;padding:0 12px;margin:0;background:#ffffff;" onchange="onSummaryTargetChange(this.value)" ${(!isSenior && !isDean) ? 'disabled' : ''}>
+                  <select id="summaryDeptSelect" name="summaryDept" aria-label="Select Department for Summary" style="height:40px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;width:100%;padding:0 12px;margin:0;background:#ffffff;" onchange="onSummaryTargetChange(this.value)" ${(!isSenior && !isDean) ? 'disabled' : ''}>
                     ${academicDepts.map(d => `<option value="${d.id}" ${currentSummaryTargetId === d.id ? 'selected' : ''}>${escapeHtml(d.name)} (${d.code})</option>`).join('')}
                   </select>
                 </div>
@@ -11623,7 +11904,7 @@
               ${currentSummaryScope === 'centre' ? `
                 <div>
                   <label for="summaryCentreSelect" style="font-size:12px;font-weight:600;color:#334155;margin-bottom:6px;display:block;">Centres / Offices</label>
-                  <select id="summaryCentreSelect" name="summaryCentre" aria-label="Select Centre or Office for Summary" style="height:42px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;width:100%;padding:0 12px;margin:0;background:#ffffff;" onchange="onSummaryTargetChange(this.value)">
+                  <select id="summaryCentreSelect" name="summaryCentre" aria-label="Select Centre or Office for Summary" style="height:40px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;width:100%;padding:0 12px;margin:0;background:#ffffff;" onchange="onSummaryTargetChange(this.value)">
                     ${centreDepts.map(c => `<option value="${c.id}" ${currentSummaryTargetId === c.id ? 'selected' : ''}>${escapeHtml(c.name)} (${c.code})</option>`).join('')}
                   </select>
                 </div>
@@ -11631,29 +11912,37 @@
 
               <div>
                 <label for="summaryFySelect" style="font-size:12px;font-weight:600;color:#334155;margin-bottom:6px;display:block;">Academic Year</label>
-                <select id="summaryFySelect" name="summaryFy" aria-label="Select Academic Year for Summary" style="height:42px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;width:100%;padding:0 12px;margin:0;background:#ffffff;" onchange="onSummaryFyChange(this.value)">
+                <select id="summaryFySelect" name="summaryFy" aria-label="Select Academic Year for Summary" style="height:40px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;width:100%;padding:0 12px;margin:0;background:#ffffff;" onchange="onSummaryFyChange(this.value)">
                   ${(REF.financialYears || REF.financial_years || []).map(f => `<option value="${f.id}" ${currentSummaryFyId === f.id ? 'selected' : ''}>${escapeHtml(f.label)}${f.is_active ? ' (Active)' : ''}</option>`).join('')}
+                </select>
+              </div>
+
+              <div>
+                <label for="summaryBudgetTypeSelect" style="font-size:12px;font-weight:600;color:#334155;margin-bottom:6px;display:block;">Financial Classification</label>
+                <select id="summaryBudgetTypeSelect" name="summaryBudgetType" aria-label="Filter Summary by Financial Classification" style="height:40px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;width:100%;padding:0 12px;margin:0;background:#ffffff;" onchange="onSummaryBudgetTypeChange(this.value)">
+                  <option value="all" ${currentSummaryBudgetTypeId === 'all' ? 'selected' : ''}>All Classifications</option>
+                  ${(REF.budgetTypes || []).map(bt => `<option value="${bt.id}" ${currentSummaryBudgetTypeId === bt.id ? 'selected' : ''}>${escapeHtml(bt.name)}</option>`).join('')}
                 </select>
               </div>
             </div>
 
-            <!-- Checkbox: Include faculty with no NFA activity -->
-            <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px;">
-              <input type="checkbox" id="summaryIncludeFaculty" name="summaryIncludeFaculty" style="width:17px;height:17px;margin:0;cursor:pointer;accent-color:var(--primary-blue);" ${currentSummaryIncludeAllFaculty ? 'checked' : ''} onchange="onSummaryFacultyToggle(this.checked)" />
-              <label for="summaryIncludeFaculty" style="font-size:13px;color:#334155;cursor:pointer;font-weight:500;margin:0;user-select:none;white-space:nowrap;">Include faculty with no NFA activity</label>
-            </div>
-
-            <!-- Action Buttons: Refresh Preview | Download PDF | Download Excel -->
-            <div style="display:flex;gap:10px;justify-content:flex-end;align-items:center;flex-wrap:wrap;padding-top:12px;border-top:1px solid #e2e8f0;">
-              <button class="secondary" style="height:40px;padding:0 18px;font-size:13px;font-weight:600;border-radius:6px;border:1px solid #cbd5e1;background:#ffffff;color:#334155;" onclick="renderSummaryGeneration(document.querySelector('#mainContent > div:last-child'))">
-                Refresh Preview
-              </button>
-              <button class="primary" style="height:40px;padding:0 18px;font-size:13px;font-weight:600;border-radius:6px;background:var(--primary-blue);color:#ffffff;border:1px solid var(--primary-blue);" onclick="exportSummary('pdf')">
-                Download PDF
-              </button>
-              <button class="secondary" style="height:40px;padding:0 18px;font-size:13px;font-weight:600;border-radius:6px;border:1px solid #cbd5e1;background:#ffffff;color:#334155;" onclick="exportSummary('excel')">
-                Download Excel
-              </button>
+            <!-- Checkbox & Action Buttons Row -->
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;padding-top:12px;border-top:1px solid #e2e8f0;">
+              <div style="display:flex;align-items:center;gap:8px;">
+                <input type="checkbox" id="summaryIncludeFaculty" name="summaryIncludeFaculty" style="width:17px;height:17px;margin:0;cursor:pointer;accent-color:var(--primary-blue);" ${currentSummaryIncludeAllFaculty ? 'checked' : ''} onchange="onSummaryFacultyToggle(this.checked)" />
+                <label for="summaryIncludeFaculty" style="font-size:13px;color:#334155;cursor:pointer;font-weight:500;margin:0;user-select:none;white-space:nowrap;">Include faculty with no NFA activity</label>
+              </div>
+              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                <button type="button" class="cu-nav-btn" onclick="renderExcel(document.getElementById('main'))">
+                  Refresh Preview
+                </button>
+                <button type="button" class="cu-nav-btn active" onclick="exportSummary('pdf')">
+                  Download PDF
+                </button>
+                <button type="button" class="cu-nav-btn" onclick="exportSummary('excel')">
+                  Download Excel
+                </button>
+              </div>
             </div>
           </div>
 
@@ -11713,6 +12002,158 @@
                 <div style="font-size:12px;font-weight:700;color:#0f172a;margin-bottom:6px;">Total Notes for Approval (NFAs)</div>
                 <div style="font-size:18px;font-weight:700;color:var(--primary);">${m.total_nfas} Submitted</div>
                 <div style="font-size:11px;color:#64748b;margin-top:2px;">Approved: ${m.approved_nfas} · In-Flight: ${m.pending_nfas} · Rejected: ${m.rejected_nfas} · Events Completed: ${m.events_completed_count}/${m.event_nfas_count}</div>
+              </div>
+            </div>
+
+            <!-- GRAPHICAL ANALYTICS DASHBOARD (LIVE DATABASE METRICS) -->
+            <div style="margin-bottom:24px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+                <h3 style="font-size:14px;font-weight:700;color:var(--primary-blue);margin:0;">FINANCIAL &amp; OPERATIONAL VISUAL ANALYTICS</h3>
+                <span style="font-size:11.5px;color:#64748b;">Hover over bars, slices, or trend points for exact INR figures · Reconciled with summary tables below</span>
+              </div>
+
+              <div class="analytics-charts-grid">
+                <!-- Chart 1: Stacked Bar — Department / Category Allocated, Approved, Pending & Available -->
+                <div class="analytics-chart-card full-width">
+                  <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:8px;">
+                    <div>
+                      <h4 class="analytics-chart-title">${escapeHtml(chartPrimaryTitle)}</h4>
+                      <div class="analytics-chart-sub">Stacked breakdown of Approved Expenditure, Pending Reservations, and Available Balance against Allocated Budget</div>
+                    </div>
+                    <div class="analytics-legend">
+                      <span class="analytics-legend-item"><span class="analytics-legend-swatch" style="background:#1e7e51;"></span>Approved</span>
+                      <span class="analytics-legend-item"><span class="analytics-legend-swatch" style="background:#d97706;"></span>Pending Reserved</span>
+                      <span class="analytics-legend-item"><span class="analytics-legend-swatch" style="background:#003d8f;opacity:0.82;"></span>Available</span>
+                    </div>
+                  </div>
+                  ${buildStackedBudgetChartSvg(chartPrimaryRows, chartPrimaryLabelKey, chartPrimaryTitle)}
+                </div>
+
+                <!-- Chart 2: Donut — NFA Status Distribution -->
+                <div class="analytics-chart-card">
+                  <div>
+                    <h4 class="analytics-chart-title">NFA Status Distribution</h4>
+                    <div class="analytics-chart-sub">Breakdown of submitted proposals by approval outcome</div>
+                  </div>
+                  ${buildDonutChartSvg([
+                    { label: 'Approved NFAs', value: analytics.nfa_status_distribution.approved, color: '#1e7e51', display: `${analytics.nfa_status_distribution.approved} NFAs` },
+                    { label: 'Pending / In-Flight', value: analytics.nfa_status_distribution.pending, color: '#d97706', display: `${analytics.nfa_status_distribution.pending} NFAs` },
+                    { label: 'Rejected NFAs', value: analytics.nfa_status_distribution.rejected, color: '#dc2626', display: `${analytics.nfa_status_distribution.rejected} NFAs` },
+                  ], analytics.nfa_status_distribution.total, 'Total NFAs', 'NFA Status Distribution')}
+                </div>
+
+                <!-- Chart 3: Donut — Event vs Purchase NFA Distribution -->
+                <div class="analytics-chart-card">
+                  <div>
+                    <h4 class="analytics-chart-title">Event vs Purchase NFA Distribution</h4>
+                    <div class="analytics-chart-sub">Proposal volume and total requested expenditure by NFA type</div>
+                  </div>
+                  ${buildDonutChartSvg([
+                    { label: 'Event NFAs', value: analytics.nfa_type_distribution.event_count, color: '#003d8f', display: `${analytics.nfa_type_distribution.event_count} (${inr(analytics.nfa_type_distribution.event_amount)})` },
+                    { label: 'Purchase NFAs', value: analytics.nfa_type_distribution.purchase_count, color: '#0284c7', display: `${analytics.nfa_type_distribution.purchase_count} (${inr(analytics.nfa_type_distribution.purchase_amount)})` },
+                  ], analytics.nfa_type_distribution.event_count + analytics.nfa_type_distribution.purchase_count, 'Proposals', 'Event vs Purchase NFA Distribution')}
+                </div>
+
+                <!-- Chart 4: Line Chart — Academic-Year Expenditure Trends -->
+                <div class="analytics-chart-card">
+                  <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:6px;">
+                    <div>
+                      <h4 class="analytics-chart-title">Academic-Year Financial Trends</h4>
+                      <div class="analytics-chart-sub">Allocated ceiling, approved spend, and revenue across academic years</div>
+                    </div>
+                    <div class="analytics-legend">
+                      <span class="analytics-legend-item"><span class="analytics-legend-swatch" style="background:#003d8f;"></span>Allocated</span>
+                      <span class="analytics-legend-item"><span class="analytics-legend-swatch" style="background:#1e7e51;"></span>Approved</span>
+                      <span class="analytics-legend-item"><span class="analytics-legend-swatch" style="background:#d97706;"></span>Revenue</span>
+                    </div>
+                  </div>
+                  ${buildFyTrendLineSvg(analytics.fy_trends)}
+                </div>
+
+                <!-- Chart 5: Revenue, Honorarium & Purchase Expenditure Bars -->
+                <div class="analytics-chart-card">
+                  <div>
+                    <h4 class="analytics-chart-title">Revenue, Honorarium &amp; Purchase Expenditure</h4>
+                    <div class="analytics-chart-sub">Real-time ledger reconciliation for earnings, honorariums, and vendor settlements</div>
+                  </div>
+                  ${(() => {
+                    const rev = analytics.revenue_breakdown || {};
+                    const hon = analytics.honorarium_summary || {};
+                    const pur = analytics.purchase_summary || {};
+                    const revPct = rev.total > 0 ? Math.min(100, Math.round((rev.verified / rev.total) * 100)) : 0;
+                    const honPct = hon.total_honorarium > 0 ? Math.min(100, Math.round((hon.disbursed_amount / hon.total_honorarium) * 100)) : 0;
+                    const purPct = pur.invoices_total > 0 ? Math.min(100, Math.round((pur.invoices_paid / pur.invoices_total) * 100)) : 0;
+                    return `
+                      <div style="display:flex;flex-direction:column;gap:14px;padding-top:4px;">
+                        <div>
+                          <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;">
+                            <strong style="color:#0f172a;">Revenue &amp; Earnings</strong>
+                            <span>Verified: <strong style="color:#1e7e51;">${inr(rev.verified || 0)}</strong> / Total: <strong>${inr(rev.total || 0)}</strong></span>
+                          </div>
+                          <div class="util-bar-track"><div class="util-bar-fill" style="width:${revPct}%;background:#1e7e51;"></div></div>
+                          <div style="font-size:11px;color:#64748b;margin-top:2px;">Pending Verification: ${inr(rev.pending || 0)} · Returned: ${inr(rev.returned || 0)}</div>
+                        </div>
+                        <div>
+                          <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;">
+                            <strong style="color:#0f172a;">Honorarium &amp; Disbursements (${hon.recipient_count || 0} Recipients)</strong>
+                            <span>Disbursed: <strong style="color:#003d8f;">${inr(hon.disbursed_amount || 0)}</strong> / Total: <strong>${inr(hon.total_honorarium || 0)}</strong></span>
+                          </div>
+                          <div class="util-bar-track"><div class="util-bar-fill" style="width:${honPct}%;background:#003d8f;"></div></div>
+                          <div style="font-size:11px;color:#64748b;margin-top:2px;">Pending Disbursement: ${inr(hon.pending_disbursement || 0)}</div>
+                        </div>
+                        <div>
+                          <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;">
+                            <strong style="color:#0f172a;">Purchase Expenditure (${pur.purchase_nfa_count || 0} NFAs · ${inr(pur.purchase_nfa_amount || 0)})</strong>
+                            <span>Paid: <strong style="color:#0284c7;">${inr(pur.invoices_paid || 0)}</strong> / Invoiced: <strong>${inr(pur.invoices_total || 0)}</strong></span>
+                          </div>
+                          <div class="util-bar-track"><div class="util-bar-fill" style="width:${purPct}%;background:#0284c7;"></div></div>
+                          <div style="font-size:11px;color:#64748b;margin-top:2px;">Pending Invoice Settlement: ${inr(pur.invoices_pending || 0)}</div>
+                        </div>
+                      </div>
+                    `;
+                  })()}
+                </div>
+
+                <!-- Chart 6: Budget Utilization Percentage Progress Indicators -->
+                <div class="analytics-chart-card ${analytics.school_comparison && analytics.school_comparison.length > 0 ? '' : 'full-width'}">
+                  <div>
+                    <h4 class="analytics-chart-title">Budget Utilization Percentage</h4>
+                    <div class="analytics-chart-sub">Approved + Pending commitments as a percentage of allocated ceiling</div>
+                  </div>
+                  ${(() => {
+                    const utilRows = chartPrimaryRows.slice(0, 8);
+                    if (utilRows.length === 0) {
+                      return `<div style="padding:18px;text-align:center;color:#64748b;font-size:12px;background:#f8fafc;border-radius:6px;">No budget lines configured for utilization tracking.</div>`;
+                    }
+                    return `<div style="display:flex;flex-direction:column;gap:10px;">` + utilRows.map(r => {
+                      const alloc = Number(r.allocated) || 0;
+                      const used = (Number(r.approved) || 0) + (Number(r.pending) || 0);
+                      const pct = alloc > 0 ? Math.min(100, Math.round((used / alloc) * 1000) / 10) : 0;
+                      const barColor = pct >= 90 ? '#dc2626' : pct >= 75 ? '#d97706' : '#003d8f';
+                      const lbl = String(r[chartPrimaryLabelKey] || r.code || r.category_name || 'Unit');
+                      return `
+                        <div>
+                          <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:3px;gap:8px;">
+                            <span style="font-weight:600;color:#1f2937;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(lbl)}</span>
+                            <span style="white-space:nowrap;color:#475569;"><strong>${pct}%</strong> (${inr(used)} / ${inr(alloc)})</span>
+                          </div>
+                          <div class="util-bar-track"><div class="util-bar-fill" style="width:${pct}%;background:${barColor};"></div></div>
+                        </div>
+                      `;
+                    }).join('') + `</div>`;
+                  })()}
+                </div>
+
+                ${analytics.school_comparison && analytics.school_comparison.length > 0 ? `
+                  <!-- Chart 7: School-wise Financial Summaries -->
+                  <div class="analytics-chart-card">
+                    <div>
+                      <h4 class="analytics-chart-title">School-wise Financial Summaries</h4>
+                      <div class="analytics-chart-sub">Consolidated allocated budget vs available balance across schools</div>
+                    </div>
+                    ${buildStackedBudgetChartSvg(analytics.school_comparison, 'code', 'School-wise Financial Summaries')}
+                  </div>
+                ` : ''}
               </div>
             </div>
 
@@ -11903,6 +12344,12 @@
       await renderExcel(main);
     }
 
+    async function onSummaryBudgetTypeChange(btId) {
+      currentSummaryBudgetTypeId = btId || 'all';
+      const main = document.getElementById('main');
+      await renderExcel(main);
+    }
+
     async function onSummaryFacultyToggle(checked) {
       currentSummaryIncludeAllFaculty = checked;
       const main = document.getElementById('main');
@@ -11915,6 +12362,7 @@
       const qParts = [`scope=${encodeURIComponent(currentSummaryScope)}`];
       if (currentSummaryTargetId) qParts.push(`id=${encodeURIComponent(currentSummaryTargetId)}`);
       if (currentSummaryFyId) qParts.push(`financial_year_id=${encodeURIComponent(currentSummaryFyId)}`);
+      if (currentSummaryBudgetTypeId && currentSummaryBudgetTypeId !== 'all') qParts.push(`budget_type_id=${encodeURIComponent(currentSummaryBudgetTypeId)}`);
       if (currentSummaryIncludeAllFaculty) qParts.push('include_all_faculty=true');
 
       await downloadReportFile(`/api/reports/summary/export/${format}?${qParts.join('&')}`, filename);
@@ -12043,6 +12491,8 @@
       }
 
       const activeDef = REPORT_DEFINITIONS.find(r => r.id === currentSelectedReport) || REPORT_DEFINITIONS[0];
+      currentReportCategory = activeDef.category;
+      const categoryReports = REPORT_DEFINITIONS.filter(r => r.category === currentReportCategory);
       const records = reportData?.data || [];
       window.__lastEventActivityRows = currentSelectedReport === 'event_activity' ? records : [];
 
@@ -12050,90 +12500,82 @@
         <div class="card" style="margin-bottom:20px;">
           <div class="card-header" style="flex-wrap:wrap;gap:12px;margin-bottom:16px;">
             <div>
-              <h2 class="card-title" style="color:var(--primary-blue);">Official Institutional Reports (14 Report Types)</h2>
+              <h2 class="card-title" style="color:var(--primary-blue);">Institutional Report Generation</h2>
               <div class="card-sub">Generate, inspect, and export official CHRIST University financial, academic, and governance reports in PDF and Excel formats</div>
             </div>
           </div>
 
-          <!-- 2-Column Institutional Report Workspace -->
-          <div class="report-workspace-grid">
-            <!-- Left Column: Categorized Sticky Navigation Sidebar (Independent Scroll, Isolated from Top Nav CSS) -->
-            <aside class="report-catalogue-sidebar" role="navigation" aria-label="Report Catalogue">
-              <div class="report-catalogue-header">
-                <span class="report-catalogue-title">Report Catalogue</span>
-                <span class="report-catalogue-count">${REPORT_DEFINITIONS.length} Reports</span>
-              </div>
-              <div class="report-catalogue-body">
+          <!-- Clean Horizontal CHRIST Blue Navigation Workspace -->
+          <div class="cu-report-selector-panel" role="navigation" aria-label="Institutional Report Selection">
+            <div>
+              <div class="cu-report-selector-label">Report Domain</div>
+              <div class="cu-pill-bar">
                 ${REPORT_CATEGORIES.map(cat => `
-                  <div class="report-cat-group">
-                    <div class="report-cat-heading">${escapeHtml(cat)}</div>
-                    <div style="display:flex;flex-direction:column;gap:3px;">
-                      ${REPORT_DEFINITIONS.filter(r => r.category === cat).map(r => `
-                        <button
-                          type="button"
-                          data-rep="${r.id}"
-                          class="report-nav-btn ${currentSelectedReport === r.id ? 'active' : ''}"
-                          aria-current="${currentSelectedReport === r.id ? 'page' : 'false'}"
-                          onclick="selectReportType('${r.id}')"
-                        >
-                          ${escapeHtml(r.name)}
-                        </button>
-                      `).join('')}
-                    </div>
-                  </div>
+                  <button
+                    type="button"
+                    class="cu-nav-btn ${currentReportCategory === cat ? 'active' : ''}"
+                    aria-pressed="${currentReportCategory === cat}"
+                    onclick="selectReportCategory('${escapeHtml(cat)}')"
+                  >
+                    ${escapeHtml(cat)}
+                  </button>
                 `).join('')}
               </div>
-            </aside>
+            </div>
 
-            <!-- Right Column: Active Report Workspace (Natural Page Scroll) -->
-            <div class="report-main-panel">
-              <!-- Mobile Categorized Dropdown Selector -->
-              <div class="mobile-report-selector-wrap">
-                <label for="mobileReportSelector" style="font-size:12px;font-weight:600;color:#334155;margin-bottom:6px;display:block;">Select Report Type</label>
-                <select id="mobileReportSelector" aria-label="Select Report Type" style="width:100%;height:42px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;padding:0 12px;background:#ffffff;margin:0;" onchange="selectReportType(this.value)">
-                  ${REPORT_CATEGORIES.map(cat => `
-                    <optgroup label="${escapeHtml(cat)}">
-                      ${REPORT_DEFINITIONS.filter(r => r.category === cat).map(r => `
-                        <option value="${r.id}" ${currentSelectedReport === r.id ? 'selected' : ''}>${escapeHtml(r.name)}</option>
-                      `).join('')}
-                    </optgroup>
-                  `).join('')}
-                </select>
+            <div style="padding-top:10px;border-top:1px solid #e2e8f0;">
+              <div class="cu-report-selector-label">Select Report</div>
+              <div class="cu-pill-bar">
+                ${categoryReports.map(r => `
+                  <button
+                    type="button"
+                    data-rep="${r.id}"
+                    class="cu-nav-btn ${currentSelectedReport === r.id ? 'active' : ''}"
+                    aria-current="${currentSelectedReport === r.id ? 'page' : 'false'}"
+                    onclick="selectReportType('${r.id}')"
+                  >
+                    ${escapeHtml(r.name)}
+                  </button>
+                `).join('')}
               </div>
+            </div>
+          </div>
 
-              <!-- 1. Active Report Title & Category Badge + 2. Short Description -->
-              <div style="background:#f8fafc;border-left:4px solid var(--primary-blue);padding:14px 16px;border-radius:0 8px 8px 0;border-top:1px solid #e2e8f0;border-right:1px solid #e2e8f0;border-bottom:1px solid #e2e8f0;">
-                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;flex-wrap:wrap;gap:8px;">
-                  <h3 style="margin:0;font-size:16px;font-weight:700;color:var(--primary-blue);">${escapeHtml(activeDef.name)}</h3>
-                  <span class="badge" style="background:var(--light-blue);color:var(--primary-blue);font-size:11px;font-weight:700;">${escapeHtml(activeDef.category)}</span>
-                </div>
-                <div style="font-size:13px;color:#475569;line-height:1.4;">${escapeHtml(activeDef.desc)}</div>
+          <!-- Active Report Workspace -->
+          <div class="report-main-panel" style="display:flex;flex-direction:column;gap:16px;">
+            <!-- 1. Active Report Title & Category Badge + 2. Short Description -->
+            <div style="background:#f8fafc;border-left:4px solid var(--primary-blue);padding:14px 16px;border-radius:0 8px 8px 0;border-top:1px solid #e2e8f0;border-right:1px solid #e2e8f0;border-bottom:1px solid #e2e8f0;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;flex-wrap:wrap;gap:8px;">
+                <h3 style="margin:0;font-size:16px;font-weight:700;color:var(--primary-blue);">${escapeHtml(activeDef.name)}</h3>
+                <span class="badge" style="background:var(--light-blue);color:var(--primary-blue);font-size:11px;font-weight:700;">${escapeHtml(activeDef.category)}</span>
               </div>
+              <div style="font-size:13px;color:#475569;line-height:1.4;">${escapeHtml(activeDef.desc)}</div>
+            </div>
 
-              <!-- 3. Scope & Organization Filters + 4. Academic Year + 5. Actions -->
-              <div style="background:#f8fafc;padding:16px 18px;border-radius:8px;border:1px solid #e2e8f0;">
-                <!-- Scope Options -->
-                <div style="margin-bottom:14px;">
-                  <div style="font-size:11.5px;font-weight:700;color:#475569;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px;">Scope</div>
-                  <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                    ${isSenior ? `
-                      <button type="button" class="${currentReportScope === 'campus' ? 'primary' : 'secondary'}" style="font-size:12px;padding:6px 14px;" onclick="onReportScopeChange('campus')">
-                        Campus
-                      </button>
-                    ` : ''}
-                    ${(isSenior || isDean) ? `
-                      <button type="button" class="${currentReportScope === 'school' ? 'primary' : 'secondary'}" style="font-size:12px;padding:6px 14px;" onclick="onReportScopeChange('school')">
-                        School-Wise
-                      </button>
-                    ` : ''}
-                    <button type="button" class="${currentReportScope === 'department' ? 'primary' : 'secondary'}" style="font-size:12px;padding:6px 14px;" onclick="onReportScopeChange('department')">
-                      Department
+            <!-- 3. Scope & Organization Filters + 4. Academic Year + 5. Actions -->
+            <div style="background:#f8fafc;padding:16px 18px;border-radius:8px;border:1px solid #e2e8f0;">
+              <!-- Scope Options -->
+              <div style="margin-bottom:14px;">
+                <div class="cu-report-selector-label">Scope</div>
+                <div class="cu-pill-bar">
+                  ${isSenior ? `
+                    <button type="button" class="cu-nav-btn ${currentReportScope === 'campus' ? 'active' : ''}" onclick="onReportScopeChange('campus')">
+                      Campus
                     </button>
-                    <button type="button" class="${currentReportScope === 'centre' ? 'primary' : 'secondary'}" style="font-size:12px;padding:6px 14px;" onclick="onReportScopeChange('centre')">
-                      Centres / Offices
+                  ` : ''}
+                  ${(isSenior || isDean) ? `
+                    <button type="button" class="cu-nav-btn ${currentReportScope === 'school' ? 'active' : ''}" onclick="onReportScopeChange('school')">
+                      School-Wise
                     </button>
-                  </div>
+                  ` : ''}
+                  <button type="button" class="cu-nav-btn ${currentReportScope === 'department' ? 'active' : ''}" onclick="onReportScopeChange('department')">
+                    Department
+                  </button>
+                  <button type="button" class="cu-nav-btn ${currentReportScope === 'centre' ? 'active' : ''}" onclick="onReportScopeChange('centre')">
+                    Centres / Offices
+                  </button>
                 </div>
+              </div>
 
                 <!-- Entity Dropdown & Academic Year & Action Buttons Row -->
                 <div style="display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;">
@@ -12313,16 +12755,23 @@
                   </div>
                 </div>
               `}
-            </div> <!-- Close Right Column -->
-          </div> <!-- Close report-workspace-grid -->
+            </div> <!-- Close Active Report Workspace -->
         </div> <!-- Close card -->
       `;
 
       container.innerHTML = html;
-      const activeSidebarBtn = container.querySelector('.report-catalogue-sidebar .report-nav-btn.active');
-      if (activeSidebarBtn && typeof activeSidebarBtn.scrollIntoView === 'function') {
-        activeSidebarBtn.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }
+
+    async function selectReportCategory(catName) {
+      currentReportCategory = catName;
+      const firstInCat = REPORT_DEFINITIONS.find(r => r.category === catName);
+      if (firstInCat) {
+        currentSelectedReport = firstInCat.id;
       }
+      const scrollY = window.scrollY;
+      const main = document.getElementById('main');
+      await renderExcel(main);
+      window.scrollTo({ top: scrollY, behavior: 'instant' });
     }
 
     async function refreshActiveReport() {

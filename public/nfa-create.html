@@ -1168,10 +1168,10 @@
         </div>
       </div>
 
-      <!-- SECTION 3: 4-POINT OBJECTIVES & JUSTIFICATION -->
+      <!-- SECTION 3: INSTITUTIONAL OBJECTIVES & JUSTIFICATION -->
       <div class="card">
         <div class="card-title">
-          <span>3. Institutional Objectives &amp; Four Justification Points</span>
+          <span>3. Institutional Objectives &amp; Justification</span>
           <span style="font-size:11.5px;font-weight:normal;color:var(--text-muted);">Strict limit: 50 words per point</span>
         </div>
 
@@ -1192,20 +1192,12 @@
             <textarea id="nfaPoint2" rows="2" placeholder="Outline operational execution, infrastructure, facilities, or technical arrangements..." oninput="checkWordCount('nfaPoint2', 'p2Badge')"></textarea>
           </div>
 
-          <div style="margin-bottom:14px;">
+          <div>
             <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
               <label for="nfaPoint3" class="field-label" style="font-weight:700;">3. Justification of Need &amp; Institutional Value <span style="color:var(--danger)">*</span></label>
               <span id="p3Badge" class="word-badge">0 / 50 words</span>
             </div>
             <textarea id="nfaPoint3" rows="2" placeholder="Institutional impact, student competencies, and rationale for sanctioning..." oninput="checkWordCount('nfaPoint3', 'p3Badge')"></textarea>
-          </div>
-
-          <div>
-            <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
-              <label for="nfaPoint4" class="field-label" style="font-weight:700;">4. Financial Implication &amp; Annexure Statement</label>
-              <span id="p4Badge" class="word-badge">8 / 50 words</span>
-            </div>
-            <textarea id="nfaPoint4" rows="2" placeholder="The estimated expenditure details are attached as Annexure-I." oninput="checkWordCount('nfaPoint4', 'p4Badge')">The estimated expenditure details are attached as Annexure-I.</textarea>
           </div>
         </div>
       </div>
@@ -1225,14 +1217,18 @@
         </div>
       </div>
 
-      <!-- EVENT ONLY - SECTION 5: RESOURCE PERSONS & HONORARIUM BANK DETAILS -->
+      <!-- EVENT ONLY - SECTION 5: RESOURCE PERSONS & HONORARIUM BANK DETAILS (OPTIONAL) -->
       <div id="resourcePersonsSection" class="card">
         <div class="card-title">
-          <span>5. Resource Persons &amp; Honorarium Bank Details</span>
+          <span>5. Resource Persons &amp; Honorarium Bank Details <span style="font-size:12px;font-weight:500;color:var(--text-muted);">(Optional)</span></span>
           <button type="button" class="secondary" style="font-size:12px;padding:4px 12px;" onclick="addResourcePersonCard()">+ Add Resource Person</button>
         </div>
         <div class="field-help" style="margin-bottom:14px;">
-          Add dynamic resource persons. Bank accounts are encrypted at rest with AES-256-GCM and strictly accessible to Finance Office only.
+          Optional — you may submit an NFA without entering any resource person. Add one or more resource persons only if applicable. Bank accounts are encrypted at rest with AES-256-GCM and strictly accessible to Finance Office only.
+        </div>
+
+        <div id="resourcePersonsEmptyState" style="padding:14px 16px;background:#F8FAFC;border:1px dashed #CBD5E1;border-radius:6px;font-size:12.5px;color:#475569;margin-bottom:10px;">
+          No resource persons added. Click <strong>+ Add Resource Person</strong> above only if external speakers, trainers, or honorarium recipients are part of this event.
         </div>
 
         <div id="resourcePersonsList"></div>
@@ -1532,12 +1528,15 @@
       budgetTypes: []
     };
 
+    const STANDARD_ANNEXURE_STATEMENT = 'The estimated expenditure details are attached as Annexure-I.';
     let selectedSdgs = [];
     let currentDraftId = null;
     let hasUnsavedChanges = false;
     let isSubmitting = false;
     let idempotencyKey = 'nfa_' + Date.now() + '_' + Math.random().toString(36).slice(2, 9);
     let currentAvailableBudget = null;
+    let currentBudgetConfigured = false;
+    let currentBudgetAllocated = 0;
     let currentNfaCategory = 'event';
 
     // 17 UN Sustainable Development Goals (Full official names)
@@ -1661,19 +1660,21 @@
         renderSdgGrid();
         renderFyOptions();
         renderDepartmentControls();
+        renderBudgetTypeOptions();
         renderEventParticularsChecklist();
         renderPurchaseCategoriesGrid();
-        filterCategories('all');
+        await refreshDeptCategories();
+        filterCategories(document.getElementById('nfaBudgetType')?.value || 'all');
 
         // Check URL params for draft_id or id to edit
         const urlParams = new URLSearchParams(window.location.search);
         const editId = urlParams.get('draft_id') || urlParams.get('id');
         if (editId) {
-          loadExistingDraft(editId);
+          await loadExistingDraft(editId);
         } else {
-          // Add default initial row
+          // Add default initial expenditure row (Resource persons remain optional: 0 by default)
           addExpenditureRow();
-          addResourcePersonCard();
+          renumberResourcePersons();
           refreshNextRef();
         }
 
@@ -1815,32 +1816,121 @@
       }
     }
 
-    function onFyOrDeptChange() {
-      hasUnsavedChanges = true;
-      refreshNextRef();
-      checkBudgetAvailability();
+    function getActiveDeptId() {
+      const orgType = document.querySelector('input[name="orgType"]:checked')?.value || 'department';
+      return orgType === 'department'
+        ? (document.getElementById('nfaDept')?.value || '')
+        : (document.getElementById('nfaCentre')?.value || '');
     }
 
-    function filterCategories(typeVal) {
+    function renderBudgetTypeOptions() {
+      const sel = document.getElementById('nfaBudgetType');
+      if (!sel) return;
+      const revExp = REF.budgetTypes.find(t => t.name.toLowerCase().includes('revenue') && !t.name.toLowerCase().includes('earning'));
+      const capex = REF.budgetTypes.find(t => t.name.toLowerCase().includes('capex') || t.name.toLowerCase().includes('capital'));
+      const earnings = REF.budgetTypes.find(t => t.name.toLowerCase().includes('earning'));
+
+      const opts = ['<option value="">— Select Classification —</option>'];
+      if (revExp) opts.push(`<option value="${revExp.id}">Revenue Expenditure (Operating / Departmental)</option>`);
+      if (capex) opts.push(`<option value="${capex.id}">Capital Expenditure (CAPEX - Computing, Lab, Equipment)</option>`);
+      if (earnings) opts.push(`<option value="${earnings.id}">Revenue / Earnings (Grants, Consultancy, Registrations)</option>`);
+      // Include any additional DB budget types without duplicating
+      const knownIds = new Set([revExp?.id, capex?.id, earnings?.id].filter(Boolean));
+      REF.budgetTypes.forEach(t => {
+        if (!knownIds.has(t.id)) {
+          opts.push(`<option value="${t.id}">${escapeHtml(t.name)}</option>`);
+        }
+      });
+      opts.push('<option value="all">All Classifications</option>');
+      sel.innerHTML = opts.join('');
+    }
+
+    async function refreshDeptCategories() {
+      const deptId = getActiveDeptId();
+      const fyId = document.getElementById('nfaFy')?.value || '';
+      if (!deptId) return;
+      try {
+        const params = new URLSearchParams({ department_id: deptId });
+        if (fyId) params.set('financial_year_id', fyId);
+        const enrichedCats = await api('/budgets/categories?' + params.toString());
+        if (Array.isArray(enrichedCats)) {
+          REF.categories = enrichedCats;
+          // Also keep flat subcategories cache in sync for this department
+          const flatSubs = [];
+          enrichedCats.forEach(c => {
+            if (Array.isArray(c.subcategories)) {
+              c.subcategories.forEach(s => flatSubs.push(s));
+            }
+          });
+          if (flatSubs.length > 0) {
+            REF.subcategories = flatSubs;
+          }
+        }
+      } catch (e) {
+        console.warn('Could not refresh department categories:', e.message);
+      }
+    }
+
+    async function onFyOrDeptChange() {
+      hasUnsavedChanges = true;
+      refreshNextRef();
+      const prevCat = document.getElementById('nfaCategory')?.value || '';
+      const prevSub = document.getElementById('nfaSubcategory')?.value || '';
+      await refreshDeptCategories();
+      const currentType = document.getElementById('nfaBudgetType')?.value || 'all';
+      filterCategories(currentType, prevCat, prevSub);
+    }
+
+    function filterCategories(typeVal, preserveCatId = '', preserveSubId = '') {
       hasUnsavedChanges = true;
       const catSelect = document.getElementById('nfaCategory');
-      let filtered = REF.categories;
+      let filtered = REF.categories || [];
 
       if (typeVal && typeVal !== 'all') {
-        const matchedType = REF.budgetTypes.find(t => t.name.toLowerCase().includes(typeVal));
-        if (matchedType) {
-          filtered = REF.categories.filter(c => c.budget_type_id === matchedType.id);
+        // Strict stable database ID match first
+        const byId = filtered.filter(c => c.budget_type_id === typeVal);
+        if (byId.length > 0 || REF.budgetTypes.some(t => t.id === typeVal)) {
+          filtered = byId;
+        } else {
+          // Legacy fallback if called with keyword
+          const matchedType = REF.budgetTypes.find(t => {
+            const n = t.name.toLowerCase();
+            if (typeVal === 'revenue') return n.includes('revenue') && !n.includes('earning');
+            if (typeVal === 'earnings') return n.includes('earning');
+            if (typeVal === 'capex') return n.includes('capex') || n.includes('capital');
+            return n.includes(typeVal.toLowerCase());
+          });
+          if (matchedType) {
+            filtered = filtered.filter(c => c.budget_type_id === matchedType.id);
+          }
         }
       }
 
-      catSelect.innerHTML = `<option value="">— Select Budget Main Category —</option>` +
-        filtered.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
+      // Sort allocated categories first, then alphabetically
+      const sorted = [...filtered].sort((a, b) => {
+        const aAlloc = Number(a.allocated_amount) > 0 ? 1 : 0;
+        const bAlloc = Number(b.allocated_amount) > 0 ? 1 : 0;
+        if (aAlloc !== bAlloc) return bAlloc - aAlloc;
+        return String(a.name || '').localeCompare(String(b.name || ''));
+      });
 
-      document.getElementById('nfaSubcategory').innerHTML = `<option value="">— Select Main Category first —</option>`;
-      checkBudgetAvailability();
+      catSelect.innerHTML = `<option value="">— Select Budget Main Category (${sorted.length}) —</option>` +
+        sorted.map(c => {
+          const alloc = Number(c.allocated_amount) || 0;
+          const tag = alloc > 0 ? ` — Allocated: ${inr(alloc)}` : ' — No Allocation';
+          return `<option value="${c.id}">${escapeHtml(c.name)}${tag}</option>`;
+        }).join('');
+
+      if (preserveCatId && sorted.some(c => c.id === preserveCatId)) {
+        catSelect.value = preserveCatId;
+        onCategoryChange(preserveCatId, preserveSubId);
+      } else {
+        document.getElementById('nfaSubcategory').innerHTML = `<option value="">— Select Main Category first —</option>`;
+        checkBudgetAvailability();
+      }
     }
 
-    function onCategoryChange(catId) {
+    function onCategoryChange(catId, preserveSubId = '') {
       hasUnsavedChanges = true;
       const subcatSelect = document.getElementById('nfaSubcategory');
       if (!catId) {
@@ -1849,15 +1939,28 @@
         return;
       }
 
-      const orgType = document.querySelector('input[name="orgType"]:checked')?.value || 'department';
-      const deptId = orgType === 'department' ? document.getElementById('nfaDept')?.value : document.getElementById('nfaCentre')?.value;
+      const deptId = getActiveDeptId();
+      const catObj = (REF.categories || []).find(c => c.id === catId);
+      const subcats = (catObj && Array.isArray(catObj.subcategories) && catObj.subcategories.length > 0)
+        ? catObj.subcategories
+        : (REF.subcategories || []).filter(s => s.budget_category_id === catId && s.department_id === deptId);
 
-      const subcats = REF.subcategories.filter(s => s.budget_category_id === catId && (!s.department_id || s.department_id === deptId));
       if (subcats.length > 0) {
-        subcatSelect.innerHTML = `<option value="">— Select Available Budget Item / Subcategory —</option>` +
-          subcats.map(s => `<option value="${s.id}" data-name="${escapeHtml(s.name)}">${escapeHtml(s.name)}</option>`).join('');
+        subcatSelect.innerHTML = `<option value="">— Select Budget Line Item / Subcategory (${subcats.length}) —</option>` +
+          subcats.map(s => {
+            const alloc = Number(s.allocated_amount) || 0;
+            const avail = alloc - (Number(s.approved_amount) || 0) - (Number(s.pending_amount) || 0);
+            const tag = alloc > 0 ? ` — Avail: ${inr(Math.max(0, avail))}` : ' — No Allocation';
+            const prefix = s.sl_no ? `${s.sl_no}. ` : '';
+            return `<option value="${s.id}" data-name="${escapeHtml(s.name)}">${escapeHtml(prefix + s.name)}${tag}</option>`;
+          }).join('');
+        if (preserveSubId && subcats.some(s => s.id === preserveSubId)) {
+          subcatSelect.value = preserveSubId;
+        }
+      } else if (catObj && Number(catObj.allocated_amount) > 0) {
+        subcatSelect.innerHTML = `<option value="">Direct Category Allocation (${inr(catObj.allocated_amount)})</option>`;
       } else {
-        subcatSelect.innerHTML = `<option value="">General Allocation (No subcategories defined)</option>`;
+        subcatSelect.innerHTML = `<option value="">No Budget Line Items Configured</option>`;
       }
       checkBudgetAvailability();
     }
@@ -1867,9 +1970,53 @@
       checkBudgetAvailability();
     }
 
+    function updateBudgetStatusBadgeUi() {
+      const card = document.getElementById('budgetCard');
+      const badge = document.getElementById('budgetStatusBadge');
+      const warnEl = document.getElementById('barBudgetWarning');
+      if (!card || card.style.display === 'none' || !badge) return;
+
+      const grandTotal = (() => {
+        let t = 0;
+        document.querySelectorAll('#expenditureTbody tr').forEach(r => {
+          t += Number(r.querySelector('.item-a')?.value) || 0;
+        });
+        return t;
+      })();
+
+      if (!currentBudgetConfigured || currentBudgetAllocated <= 0) {
+        card.className = 'budget-status-card warning';
+        badge.textContent = 'No Budget Allocation Configured';
+        badge.style.background = '#FEF3C7';
+        badge.style.color = '#92400E';
+        document.getElementById('bMetricAvailable').style.color = '#92400E';
+        if (warnEl) warnEl.style.display = grandTotal > 0 ? 'inline' : 'none';
+      } else if (currentAvailableBudget !== null && currentAvailableBudget <= 0) {
+        card.className = 'budget-status-card danger';
+        badge.textContent = 'Fully Utilized';
+        badge.style.background = '#FEE2E2';
+        badge.style.color = '#991B1B';
+        document.getElementById('bMetricAvailable').style.color = 'var(--danger)';
+        if (warnEl) warnEl.style.display = 'inline';
+      } else if (currentAvailableBudget !== null && grandTotal > currentAvailableBudget) {
+        card.className = 'budget-status-card danger';
+        badge.textContent = 'Insufficient Budget';
+        badge.style.background = '#FEE2E2';
+        badge.style.color = '#991B1B';
+        document.getElementById('bMetricAvailable').style.color = 'var(--danger)';
+        if (warnEl) warnEl.style.display = 'inline';
+      } else {
+        card.className = 'budget-status-card';
+        badge.textContent = 'Available';
+        badge.style.background = '#DCFCE7';
+        badge.style.color = '#166534';
+        document.getElementById('bMetricAvailable').style.color = 'var(--success)';
+        if (warnEl) warnEl.style.display = 'none';
+      }
+    }
+
     async function checkBudgetAvailability() {
-      const orgType = document.querySelector('input[name="orgType"]:checked')?.value || 'department';
-      const deptId = orgType === 'department' ? document.getElementById('nfaDept')?.value : document.getElementById('nfaCentre')?.value;
+      const deptId = getActiveDeptId();
       const fyId = document.getElementById('nfaFy')?.value;
       const catId = document.getElementById('nfaCategory')?.value;
       const subcatId = document.getElementById('nfaSubcategory')?.value;
@@ -1878,6 +2025,8 @@
       if (!deptId || !fyId || !catId) {
         card.style.display = 'none';
         currentAvailableBudget = null;
+        currentBudgetConfigured = false;
+        currentBudgetAllocated = 0;
         return;
       }
 
@@ -1890,45 +2039,36 @@
         if (subcatId) queryParams.set('budget_subcategory_id', subcatId);
 
         const data = await api(`/budgets/availability?${queryParams.toString()}`);
-        if (data) {
+        if (data && typeof data === 'object' && !Array.isArray(data)) {
           card.style.display = 'block';
           const alloc = Number(data.allocated_amount) || 0;
           const appr = Number(data.approved_amount) || 0;
           const pend = Number(data.pending_amount) || 0;
-          const avail = Math.max(0, alloc - appr - pend);
-          currentAvailableBudget = avail;
+          const avail = alloc - appr - pend;
+          currentAvailableBudget = Math.max(0, avail);
+          currentBudgetConfigured = Boolean(data.configured && alloc > 0);
+          currentBudgetAllocated = alloc;
+
+          const titleEl = document.getElementById('budgetLineTitle');
+          if (titleEl) {
+            const labelParts = [data.department_code || '', data.category_name || 'Budget Line'];
+            if (data.subcategory_name) labelParts.push(data.subcategory_name);
+            titleEl.textContent = 'Budget Line Status — ' + labelParts.filter(Boolean).join(' · ');
+          }
 
           document.getElementById('bMetricAllocated').textContent = inr(alloc);
           document.getElementById('bMetricApproved').textContent = inr(appr);
           document.getElementById('bMetricReserved').textContent = inr(pend);
-          document.getElementById('bMetricAvailable').textContent = inr(avail);
+          document.getElementById('bMetricAvailable').textContent = inr(Math.max(0, avail));
 
-          const badge = document.getElementById('budgetStatusBadge');
-          const grandTotal = calculateGrandTotal();
-
-          if (grandTotal > avail && avail > 0) {
-            card.className = 'budget-status-card warning';
-            badge.textContent = 'Exceeds Available Balance';
-            badge.style.background = '#FEF3C7';
-            badge.style.color = '#B45309';
-            document.getElementById('barBudgetWarning').style.display = 'inline';
-          } else if (avail === 0) {
-            card.className = 'budget-status-card danger';
-            badge.textContent = 'Zero Budget Remaining';
-            badge.style.background = '#FEE2E2';
-            badge.style.color = '#991B1B';
-            document.getElementById('barBudgetWarning').style.display = 'inline';
-          } else {
-            card.className = 'budget-status-card';
-            badge.textContent = 'Sufficient Balance';
-            badge.style.background = '#DCFCE7';
-            badge.style.color = '#166534';
-            document.getElementById('barBudgetWarning').style.display = 'none';
-          }
+          updateBudgetStatusBadgeUi();
         }
       } catch (e) {
+        console.warn('Budget availability lookup failed:', e.message);
         card.style.display = 'none';
         currentAvailableBudget = null;
+        currentBudgetConfigured = false;
+        currentBudgetAllocated = 0;
       }
     }
 
@@ -2197,16 +2337,16 @@
         <div class="rp-sec-title">1. Personal, Academic &amp; Session Credentials</div>
         <div class="grid3" style="margin-bottom:10px;">
           <div>
-            <label class="field-label">Full Name *</label>
-            <input class="rp-name" placeholder="e.g. Dr. Jane Smith" value="${escapeHtml(data.resource_person_name || '')}" oninput="syncFirstResourcePersonToEvent(); hasUnsavedChanges=true;" required />
+            <label class="field-label">Full Name</label>
+            <input class="rp-name" placeholder="e.g. Dr. Jane Smith" value="${escapeHtml(data.resource_person_name || '')}" oninput="syncFirstResourcePersonToEvent(); hasUnsavedChanges=true;" />
           </div>
           <div>
-            <label class="field-label">Title / Position (Designation) *</label>
-            <input class="rp-designation" placeholder="e.g. Professor / Lead AI Scientist" value="${escapeHtml(data.designation || '')}" oninput="syncFirstResourcePersonToEvent(); hasUnsavedChanges=true;" required />
+            <label class="field-label">Title / Position (Designation)</label>
+            <input class="rp-designation" placeholder="e.g. Professor / Lead AI Scientist" value="${escapeHtml(data.designation || '')}" oninput="syncFirstResourcePersonToEvent(); hasUnsavedChanges=true;" />
           </div>
           <div>
-            <label class="field-label">Organization / University *</label>
-            <input class="rp-org" placeholder="e.g. IISc Bangalore / Microsoft Research" value="${escapeHtml(data.organization || '')}" oninput="syncFirstResourcePersonToEvent(); hasUnsavedChanges=true;" required />
+            <label class="field-label">Organization / University</label>
+            <input class="rp-org" placeholder="e.g. IISc Bangalore / Microsoft Research" value="${escapeHtml(data.organization || '')}" oninput="syncFirstResourcePersonToEvent(); hasUnsavedChanges=true;" />
           </div>
         </div>
 
@@ -2274,12 +2414,86 @@
               <input class="rp-confirm-acct" type="password" placeholder="Re-enter bank account number" oninput="hasUnsavedChanges=true;" />
             </div>
           </div>
+
+          <div style="margin-top:12px;padding-top:10px;border-top:1px dashed #CBD5E1;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:6px;">
+              <span style="font-size:11.5px;font-weight:700;color:#475569;">Additional Bank Accounts (Optional — up to 3 total per resource person)</span>
+              <button type="button" class="secondary" style="font-size:11px;padding:3px 10px;" onclick="addAdditionalBankAccount('${id}')">+ Add Additional Bank Account</button>
+            </div>
+            <div id="${id}_extraBanksList" style="display:flex;flex-direction:column;gap:8px;"></div>
+          </div>
         </div>
       `;
 
       container.appendChild(card);
+      if (Array.isArray(data.bank_accounts) && data.bank_accounts.length > 0) {
+        data.bank_accounts.slice(0, 2).forEach(ab => addAdditionalBankAccount(id, ab));
+      }
       renumberResourcePersons();
       calculateRpHonorariumTotal();
+    }
+
+    function addAdditionalBankAccount(cardId, data = {}) {
+      const list = document.getElementById(cardId + '_extraBanksList');
+      if (!list) return;
+      if (list.children.length >= 2) {
+        toast('Maximum 3 bank accounts (1 primary + 2 additional) allowed per resource person.');
+        return;
+      }
+      hasUnsavedChanges = true;
+      const idx = list.children.length + 2;
+      const row = document.createElement('div');
+      row.className = 'rp-extra-bank-row';
+      row.dataset.id = data.id || '';
+      row.style.cssText = 'background:#F8FAFC;border:1px solid #CBD5E1;border-radius:6px;padding:10px 12px;';
+      row.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <strong class="rp-extra-bank-title" style="font-size:12px;color:var(--primary-blue);">Bank Account #${idx}</strong>
+          <button type="button" class="danger" style="font-size:11px;padding:2px 8px;" onclick="removeAdditionalBankAccount(this, '${cardId}')">Remove</button>
+        </div>
+        <div class="grid3" style="margin-bottom:8px;">
+          <div>
+            <label class="field-label">Account Holder Name *</label>
+            <input class="rp-ab-holder" placeholder="Exact name in bank" value="${escapeHtml(data.account_holder_name || '')}" oninput="hasUnsavedChanges=true;" />
+          </div>
+          <div>
+            <label class="field-label">Bank Name *</label>
+            <input class="rp-ab-bank" placeholder="e.g. HDFC / ICICI" value="${escapeHtml(data.bank_name || '')}" oninput="hasUnsavedChanges=true;" />
+          </div>
+          <div>
+            <label class="field-label">Branch Name</label>
+            <input class="rp-ab-branch" placeholder="Branch name" value="${escapeHtml(data.branch_name || '')}" oninput="hasUnsavedChanges=true;" />
+          </div>
+        </div>
+        <div class="grid3">
+          <div>
+            <label class="field-label">IFSC Code (11 Chars) *</label>
+            <input class="rp-ab-ifsc" style="text-transform:uppercase;font-family:monospace;" maxlength="11" placeholder="e.g. HDFC0001234" value="${escapeHtml(data.ifsc_code || '')}" oninput="hasUnsavedChanges=true;" />
+          </div>
+          <div>
+            <label class="field-label">${data.id && data.masked_account_number ? ('Account No. (Blank keeps ' + escapeHtml(data.masked_account_number) + ')') : 'Account Number *'}</label>
+            <input class="rp-ab-acct" type="password" placeholder="${data.id && data.masked_account_number ? 'Enter only to change' : 'Bank account number'}" oninput="hasUnsavedChanges=true;" />
+          </div>
+          <div>
+            <label class="field-label">Confirm Account Number *</label>
+            <input class="rp-ab-confirm" type="password" placeholder="Re-enter account number" oninput="hasUnsavedChanges=true;" />
+          </div>
+        </div>
+      `;
+      list.appendChild(row);
+    }
+
+    function removeAdditionalBankAccount(btn, cardId) {
+      hasUnsavedChanges = true;
+      const row = btn.closest('.rp-extra-bank-row');
+      if (row) row.remove();
+      const list = document.getElementById(cardId + '_extraBanksList');
+      if (list) {
+        [...list.children].forEach((r, idx) => {
+          const t = r.querySelector('.rp-extra-bank-title');
+          if (t) t.textContent = 'Bank Account #' + (idx + 2);
+        });
+      }
     }
 
     function toggleRpBankSection(cardId, enabled) {
@@ -2303,6 +2517,8 @@
         if (lbl) lbl.textContent = 'Resource Person #' + (idx + 1);
       });
       document.getElementById('rpCountText').textContent = cards.length;
+      const emptyEl = document.getElementById('resourcePersonsEmptyState');
+      if (emptyEl) emptyEl.style.display = cards.length === 0 ? 'block' : 'none';
     }
 
     function calculateRpHonorariumTotal() {
@@ -2488,6 +2704,7 @@
       } else {
         document.getElementById('barBudgetWarning').style.display = 'none';
       }
+      updateBudgetStatusBadgeUi();
       return total;
     }
 
@@ -2638,12 +2855,10 @@
         document.getElementById('nfaPoint1').value = nfa.point1 || nfa.purpose || '';
         document.getElementById('nfaPoint2').value = nfa.point2 || nfa.description || '';
         document.getElementById('nfaPoint3').value = nfa.point3 || nfa.justification || '';
-        document.getElementById('nfaPoint4').value = nfa.point4 || '';
 
         checkWordCount('nfaPoint1', 'p1Badge');
         checkWordCount('nfaPoint2', 'p2Badge');
         checkWordCount('nfaPoint3', 'p3Badge');
-        checkWordCount('nfaPoint4', 'p4Badge');
 
         // SDGs (preserve exact full official names; NEVER split on internal commas inside SDG 9 / SDG 16)
         const rawSdgs = nfa.sdgs ? nfa.sdgs.split(/(?:[;\n]+|,\s*(?=SDG\s*\d+))/i).map(s => s.trim()).filter(Boolean) : [];
@@ -2673,11 +2888,15 @@
 
         // FY & Category
         document.getElementById('nfaFy').value = nfa.financial_year_id;
-        filterCategories('all');
-        document.getElementById('nfaCategory').value = nfa.budget_category_id;
-        onCategoryChange(nfa.budget_category_id);
-        if (nfa.budget_subcategory_id) {
-          document.getElementById('nfaSubcategory').value = nfa.budget_subcategory_id;
+        await refreshDeptCategories();
+        const matchedCat = (REF.categories || []).find(c => c.id === nfa.budget_category_id);
+        const typeSel = document.getElementById('nfaBudgetType');
+        if (typeSel && matchedCat && matchedCat.budget_type_id) {
+          typeSel.value = matchedCat.budget_type_id;
+          filterCategories(matchedCat.budget_type_id, nfa.budget_category_id, nfa.budget_subcategory_id || '');
+        } else {
+          if (typeSel) typeSel.value = 'all';
+          filterCategories('all', nfa.budget_category_id, nfa.budget_subcategory_id || '');
         }
 
         // Type
@@ -2762,13 +2981,13 @@
           }
         }
 
-        // Resource Persons
+        // Resource Persons (Optional — leave empty if none saved)
         document.getElementById('resourcePersonsList').innerHTML = '';
         const rps = nfa.resource_persons || nfa.resource_person_bank_details || [];
         if (Array.isArray(rps) && rps.length > 0) {
           rps.forEach(rp => addResourcePersonCard(rp));
         } else {
-          addResourcePersonCard();
+          renumberResourcePersons();
         }
 
         checkBudgetAvailability();
@@ -2793,11 +3012,9 @@
           document.getElementById('nfaPoint1').value = d.point1 || '';
           document.getElementById('nfaPoint2').value = d.point2 || '';
           document.getElementById('nfaPoint3').value = d.point3 || '';
-          document.getElementById('nfaPoint4').value = d.point4 || '';
           checkWordCount('nfaPoint1', 'p1Badge');
           checkWordCount('nfaPoint2', 'p2Badge');
           checkWordCount('nfaPoint3', 'p3Badge');
-          checkWordCount('nfaPoint4', 'p4Badge');
           selectedSdgs = d.selectedSdgs || [];
           renderSdgGrid();
           toast('Draft recovered from local browser storage.');
@@ -2825,7 +3042,7 @@
       const point1 = document.getElementById('nfaPoint1').value.trim();
       const point2 = document.getElementById('nfaPoint2').value.trim();
       const point3 = document.getElementById('nfaPoint3').value.trim();
-      const point4 = document.getElementById('nfaPoint4').value.trim();
+      const point4 = STANDARD_ANNEXURE_STATEMENT;
 
       // Basic Validation
       if (!title) return toast('Proposal title is required.');
@@ -2835,7 +3052,6 @@
       if (countWords(point1) > 50) return toast('Point 1 (Purpose) exceeds 50 words.');
       if (countWords(point2) > 50) return toast('Point 2 (Logistics) exceeds 50 words.');
       if (countWords(point3) > 50) return toast('Point 3 (Justification) exceeds 50 words.');
-      if (countWords(point4) > 50) return toast('Point 4 (Expenditure Statement) exceeds 50 words.');
 
       // Collect items
       const itemRows = document.querySelectorAll('#expenditureTbody tr');
@@ -2933,11 +3149,55 @@
               if (acct) {
                 const bankKey = acct.replace(/\s+/g, '') + '::' + ifsc;
                 if (seenBankAccounts.has(bankKey)) {
-                  return toast('Duplicate bank account number detected for "' + name + '". Each resource person must have their own distinct bank details.');
+                  return toast('Duplicate bank account number detected for "' + name + '". Each bank account must be distinct.');
                 }
                 seenBankAccounts.add(bankKey);
               }
             }
+
+            const extraAccounts = [];
+            if (hasBankChecked) {
+              const extraRows = card.querySelectorAll('.rp-extra-bank-row');
+              for (let ei = 0; ei < extraRows.length; ei++) {
+                const er = extraRows[ei];
+                const eHolder = er.querySelector('.rp-ab-holder')?.value?.trim() || '';
+                const eBank = er.querySelector('.rp-ab-bank')?.value?.trim() || '';
+                const eBranch = er.querySelector('.rp-ab-branch')?.value?.trim() || '';
+                const eIfsc = er.querySelector('.rp-ab-ifsc')?.value?.trim()?.toUpperCase() || '';
+                const eAcct = er.querySelector('.rp-ab-acct')?.value?.trim() || '';
+                const eConf = er.querySelector('.rp-ab-confirm')?.value?.trim() || '';
+                const eId = er.dataset.id || undefined;
+                if (eAcct || eId) {
+                  if (eAcct && eAcct !== eConf) {
+                    return toast('Additional bank account #' + (ei + 2) + ' and confirmation do not match for "' + name + '".');
+                  }
+                  if (eAcct && eAcct.length < 6) {
+                    return toast('Invalid additional bank account #' + (ei + 2) + ' for "' + name + '": minimum 6 digits.');
+                  }
+                  if ((eAcct || andSubmit) && eIfsc && !/^[A-Z]{4}0[A-Z0-9]{6}$/.test(eIfsc)) {
+                    return toast('Invalid IFSC Code "' + eIfsc + '" on additional bank account #' + (ei + 2) + ' for "' + name + '".');
+                  }
+                  if (eAcct) {
+                    const dk = eAcct.replace(/\s+/g, '') + '::' + eIfsc;
+                    if (seenBankAccounts.has(dk)) {
+                      return toast('Duplicate bank account detected on additional account #' + (ei + 2) + ' for "' + name + '".');
+                    }
+                    seenBankAccounts.add(dk);
+                  }
+                  extraAccounts.push({
+                    id: eId,
+                    account_label: 'Bank Account #' + (ei + 2),
+                    account_holder_name: eHolder || name,
+                    bank_name: eBank,
+                    branch_name: eBranch,
+                    ifsc_code: eIfsc,
+                    account_number: eAcct || undefined,
+                    confirm_account_number: eConf || undefined,
+                  });
+                }
+              }
+            }
+
             resourcePersons.push({
               id: card.dataset.id || undefined,
               resource_person_name: name,
@@ -2954,7 +3214,8 @@
               branch_name: hasBankChecked ? branch : '',
               ifsc_code: hasBankChecked ? ifsc : '',
               account_number: hasBankChecked ? (acct || undefined) : undefined,
-              confirm_account_number: hasBankChecked ? (conf || undefined) : undefined
+              confirm_account_number: hasBankChecked ? (conf || undefined) : undefined,
+              bank_accounts: hasBankChecked ? extraAccounts : [],
             });
           }
         }
@@ -3157,7 +3418,7 @@
             <p style="margin-bottom:6px;"><strong>1. Purpose:</strong> ${escapeHtml(document.getElementById('nfaPoint1').value.trim() || '—')}</p>
             <p style="margin-bottom:6px;"><strong>2. Logistics:</strong> ${escapeHtml(document.getElementById('nfaPoint2').value.trim() || '—')}</p>
             <p style="margin-bottom:6px;"><strong>3. Justification:</strong> ${escapeHtml(document.getElementById('nfaPoint3').value.trim() || '—')}</p>
-            <p style="margin-bottom:0;"><strong>4. Annexure:</strong> ${escapeHtml(document.getElementById('nfaPoint4').value.trim() || '—')}</p>
+            <p style="margin-bottom:0;"><strong>4. Financial Implication &amp; Annexure Statement:</strong> ${escapeHtml(STANDARD_ANNEXURE_STATEMENT)}</p>
           </div>
         </div>
 

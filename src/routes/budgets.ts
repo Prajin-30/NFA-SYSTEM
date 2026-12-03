@@ -55,17 +55,210 @@ function sortBySlNo(a: { sl_no?: number | string }, b: { sl_no?: number | string
 /** GET /api/budgets/budget-types - reference data */
 budgetsRouter.get('/budget-types', (_req, res) => res.json(store.data.budget_types || []));
 
-/** GET /api/budgets/categories - reference data with subcategories */
-budgetsRouter.get('/categories', (req, res) => {
-  const deptId = req.query.department_id ? String(req.query.department_id) : undefined;
+/** GET /api/budgets/categories - reference data with subcategories & optional department budget enrichment */
+budgetsRouter.get('/categories', (req: AuthedRequest, res) => {
+  const isSenior = ['super_admin', 'director', 'finance', 'finance_head', 'dean', 'associate_dean', 'deans_office'].includes(req.user!.role);
+  const requestedDept = req.query.department_id ? String(req.query.department_id) : undefined;
+  const userCentres = req.user!.authorized_centre_ids || [];
+
+  // Never trust an unauthorized department_id from frontend
+  let deptId: string | undefined = requestedDept;
+  if (!isSenior) {
+    if (requestedDept) {
+      const authorized = req.user!.department_id === requestedDept || userCentres.includes(requestedDept);
+      if (!authorized) {
+        return res.status(403).json({ error: 'Forbidden: You do not have permission to view budget categories for this organizational unit' });
+      }
+    } else if (req.user!.department_id) {
+      deptId = req.user!.department_id;
+    }
+  }
+
+  let fyId = req.query.financial_year_id
+    ? String(req.query.financial_year_id)
+    : (store.data.financial_years.find((f) => f.is_active)?.id || store.data.financial_years[0]?.id);
+  const fyObj = store.data.financial_years.find((f) => f.id === fyId || f.label === fyId);
+  if (fyObj) fyId = fyObj.id;
+
+  const typeMap = new Map((store.data.budget_types || []).map((t) => [t.id, t.name]));
   const subcats = store.data.budget_subcategories || [];
-  const list = store.data.budget_categories.map((c) => ({
-    ...c,
-    subcategories: subcats
-      .filter((s) => s.budget_category_id === c.id && (!deptId || s.department_id === deptId || !s.department_id))
-      .sort(sortBySlNo),
-  }));
+  const deptLines = deptId
+    ? store.data.department_budgets.filter((b) => b.department_id === deptId && (!fyId || b.financial_year_id === fyId))
+    : [];
+  const lineByCat = new Map(deptLines.map((l) => [l.budget_category_id, l]));
+
+  const list = store.data.budget_categories.map((c) => {
+    const line = lineByCat.get(c.id);
+    const catSubcats = subcats
+      .filter((s) => s.budget_category_id === c.id && (!deptId || s.department_id === deptId || (!s.department_id && deptId === 'b5643609-22d9-4b21-9ce0-2f6eb5b9d04e')))
+      .map((s) => {
+        const alloc = Number(s.allocated_amount) || 0;
+        const appr = Number(s.approved_amount) || 0;
+        const pend = Number(s.pending_amount) || 0;
+        return {
+          ...s,
+          allocated_amount: alloc,
+          approved_amount: appr,
+          pending_amount: pend,
+          available_amount: alloc - appr - pend,
+        };
+      })
+      .sort(sortBySlNo);
+
+    const alloc = line ? Number(line.allocated_amount) || 0 : 0;
+    const appr = line ? Number(line.approved_amount) || 0 : 0;
+    const pend = line ? Number(line.pending_amount) || 0 : 0;
+
+    return {
+      ...c,
+      budget_type_name: c.budget_type_id ? (typeMap.get(c.budget_type_id) || '') : '',
+      has_allocation: Boolean(line && alloc > 0),
+      allocated_amount: alloc,
+      approved_amount: appr,
+      pending_amount: pend,
+      available_amount: alloc - appr - pend,
+      subcategories: catSubcats,
+    };
+  });
   res.json(list);
+});
+
+/**
+ * GET /api/budgets/availability
+ * Authoritative live budget balance check for NFA creation & validation.
+ * Resolves: Authenticated User -> Authorized Department ID -> Financial Year -> Budget Category -> Subcategory -> Financial Balance.
+ */
+budgetsRouter.get('/availability', (req: AuthedRequest, res) => {
+  const isSenior = ['super_admin', 'director', 'finance', 'finance_head', 'dean', 'associate_dean', 'deans_office'].includes(req.user!.role);
+  const requestedDeptParam = req.query.department_id ? String(req.query.department_id).trim() : '';
+  const userCentres = req.user!.authorized_centre_ids || [];
+
+  // Resolve department by stable ID or code
+  let dept = requestedDeptParam
+    ? store.data.departments.find((d) => d.id === requestedDeptParam || d.code.toLowerCase() === requestedDeptParam.toLowerCase())
+    : undefined;
+
+  // Never trust frontend department_id for non-senior users
+  if (!isSenior) {
+    const resolvedId = dept ? dept.id : (requestedDeptParam || req.user!.department_id || '');
+    const isAuthorized = Boolean(resolvedId && (req.user!.department_id === resolvedId || userCentres.includes(resolvedId)));
+    if (!isAuthorized) {
+      return res.status(403).json({ error: 'Forbidden: You are not authorized to access budget availability for this department or centre' });
+    }
+    if (!dept && resolvedId) {
+      dept = store.data.departments.find((d) => d.id === resolvedId);
+    }
+  }
+
+  const deptId = dept ? dept.id : requestedDeptParam;
+  if (!deptId) {
+    return res.status(400).json({ error: 'department_id is required' });
+  }
+
+  // School of Architecture isolation check
+  if (dept && dept.school === 'SoA' && req.user!.role !== 'super_admin') {
+    return res.status(403).json({ error: 'Forbidden: You do not have access to School of Architecture financial budgets' });
+  }
+
+  let fyId = String(req.query.financial_year_id || req.query.fy || store.data.financial_years.find((f) => f.is_active)?.id || '');
+  const fyObj = store.data.financial_years.find((f) => f.id === fyId || f.label === fyId);
+  if (fyObj) fyId = fyObj.id;
+
+  const catId = req.query.budget_category_id ? String(req.query.budget_category_id).trim() : '';
+  const subcatId = req.query.budget_subcategory_id ? String(req.query.budget_subcategory_id).trim() : '';
+
+  if (!catId) {
+    return res.status(400).json({ error: 'budget_category_id is required' });
+  }
+
+  const cat = store.data.budget_categories.find((c) => c.id === catId);
+  const budgetType = cat?.budget_type_id
+    ? (store.data.budget_types || []).find((t) => t.id === cat.budget_type_id)
+    : undefined;
+
+  const line = store.data.department_budgets.find(
+    (b) => b.department_id === deptId && b.financial_year_id === fyId && b.budget_category_id === catId
+  );
+
+  const deptSubcats = (store.data.budget_subcategories || [])
+    .filter((s) => s.budget_category_id === catId && (s.department_id === deptId || (!s.department_id && deptId === 'b5643609-22d9-4b21-9ce0-2f6eb5b9d04e')))
+    .sort(sortBySlNo);
+
+  const parentAllocated = line ? Number(line.allocated_amount) || 0 : 0;
+  const parentApproved = line ? Number(line.approved_amount) || 0 : 0;
+  const parentPending = line ? Number(line.pending_amount) || 0 : 0;
+  const parentAvailable = parentAllocated - parentApproved - parentPending;
+
+  if (subcatId && subcatId !== '__direct__') {
+    const sub = deptSubcats.find((s) => s.id === subcatId);
+    if (!sub) {
+      return res.status(404).json({ error: 'Selected budget line item / subcategory was not found for this department and category' });
+    }
+    const alloc = Number(sub.allocated_amount) || 0;
+    const appr = Number(sub.approved_amount) || 0;
+    const pend = Number(sub.pending_amount) || 0;
+    const avail = alloc - appr - pend;
+    const configured = alloc > 0;
+    const status = !configured ? 'not_configured' : avail <= 0 ? 'fully_utilized' : 'available';
+
+    return res.json({
+      level: 'subcategory',
+      configured,
+      status,
+      department_id: deptId,
+      department_code: dept?.code || '',
+      department_name: dept?.name || '',
+      financial_year_id: fyId,
+      financial_year_label: fyObj?.label || '',
+      budget_type_id: budgetType?.id || null,
+      budget_type_name: budgetType?.name || '',
+      budget_category_id: catId,
+      category_name: cat?.name || '',
+      budget_subcategory_id: sub.id,
+      subcategory_name: sub.name,
+      allocated_amount: alloc,
+      approved_amount: appr,
+      pending_amount: pend,
+      reserved_amount: pend,
+      available_amount: avail,
+      has_subcategories: deptSubcats.length > 0,
+      subcategory_count: deptSubcats.length,
+      parent_category: {
+        configured: Boolean(line && parentAllocated > 0),
+        allocated_amount: parentAllocated,
+        approved_amount: parentApproved,
+        pending_amount: parentPending,
+        available_amount: parentAvailable,
+      },
+    });
+  }
+
+  const configured = Boolean(line && parentAllocated > 0);
+  const status = !configured ? 'not_configured' : parentAvailable <= 0 ? 'fully_utilized' : 'available';
+
+  return res.json({
+    level: 'category',
+    configured,
+    status,
+    department_id: deptId,
+    department_code: dept?.code || '',
+    department_name: dept?.name || '',
+    financial_year_id: fyId,
+    financial_year_label: fyObj?.label || '',
+    budget_type_id: budgetType?.id || null,
+    budget_type_name: budgetType?.name || '',
+    budget_category_id: catId,
+    category_name: cat?.name || '',
+    budget_subcategory_id: null,
+    subcategory_name: null,
+    allocated_amount: parentAllocated,
+    approved_amount: parentApproved,
+    pending_amount: parentPending,
+    reserved_amount: parentPending,
+    available_amount: parentAvailable,
+    has_subcategories: deptSubcats.length > 0,
+    subcategory_count: deptSubcats.length,
+  });
 });
 
 /** GET /api/budgets/subcategories?category=&department_id= */

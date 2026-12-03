@@ -270,10 +270,15 @@ export function resolveAuthorizedScope(
 
 /**
  * Computes financial and operational summary metrics for a list of department IDs within a financial year
+ * Optionally filtered by budget_type_id (Financial Classification).
  */
-export function computeDepartmentMetrics(deptIds: string[], fyId?: string) {
+export function computeDepartmentMetrics(deptIds: string[], fyId?: string, budgetTypeId?: string) {
   const db = store.data;
   const deptSet = new Set(deptIds);
+
+  const allowedCatIds = budgetTypeId && budgetTypeId !== 'all'
+    ? new Set(db.budget_categories.filter((c) => c.budget_type_id === budgetTypeId).map((c) => c.id))
+    : null;
 
   const nfaMap = new Map<string, (typeof db.nfas)[0]>();
   for (const n of db.nfas) {
@@ -281,11 +286,18 @@ export function computeDepartmentMetrics(deptIds: string[], fyId?: string) {
   }
 
   const budgets = db.department_budgets.filter(
-    (b) => deptSet.has(b.department_id) && (!fyId || b.financial_year_id === fyId)
+    (b) =>
+      deptSet.has(b.department_id) &&
+      (!fyId || b.financial_year_id === fyId) &&
+      (!allowedCatIds || allowedCatIds.has(b.budget_category_id))
   );
 
   const nfas = db.nfas.filter(
-    (n) => (deptSet.has(n.department_id) || (n.centre_id && deptSet.has(n.centre_id))) && (!fyId || n.financial_year_id === fyId)
+    (n) =>
+      !n.is_deleted &&
+      (deptSet.has(n.department_id) || (n.centre_id && deptSet.has(n.centre_id))) &&
+      (!fyId || n.financial_year_id === fyId) &&
+      (!allowedCatIds || allowedCatIds.has(n.budget_category_id))
   );
 
   const revenues = (db.event_revenues || []).filter((r) => {
@@ -293,6 +305,7 @@ export function computeDepartmentMetrics(deptIds: string[], fyId?: string) {
     const deptId = r.department_id || parentNfa?.department_id || parentNfa?.centre_id;
     if (!deptId || !deptSet.has(deptId)) return false;
     if (fyId && parentNfa && parentNfa.financial_year_id !== fyId) return false;
+    if (allowedCatIds && parentNfa && !allowedCatIds.has(parentNfa.budget_category_id)) return false;
     return true;
   });
 
@@ -300,6 +313,7 @@ export function computeDepartmentMetrics(deptIds: string[], fyId?: string) {
     const nfa = nfaMap.get(i.nfa_id);
     if (!nfa) return false;
     if (fyId && nfa.financial_year_id !== fyId) return false;
+    if (allowedCatIds && !allowedCatIds.has(nfa.budget_category_id)) return false;
     return deptSet.has(nfa.department_id) || (nfa.centre_id && deptSet.has(nfa.centre_id));
   });
 
@@ -343,10 +357,11 @@ export function computeDepartmentMetrics(deptIds: string[], fyId?: string) {
 }
 
 /**
- * Builds the complete 3-section executive summary payload:
+ * Builds the complete 3-section executive summary payload + real-time analytics datasets for charts:
  * Section 1: Executive KPI Overview (Expenditures, Commitments, Revenues, Invoices, NFAs)
  * Section 2: Faculty-wise NFA Activity Table (with optional zero-activity filtering)
  * Section 3: Detailed NFA Activity Table
+ * Analytics: Department comparison, School comparison, FY trends, NFA status & type, Revenue, Honorarium, Purchases
  */
 export function getExecutiveSummaryData(
   user: { id: string; role: Role; department_id: string | null; authorized_centre_ids?: string[]; name?: string },
@@ -357,37 +372,63 @@ export function getExecutiveSummaryData(
   const targetDeptIds = resolution.targetDeptIds;
   const fyId = resolution.financialYear.id;
   const fyLabel = resolution.financialYear.label;
+  const budgetTypeId = filters.budget_type_id && filters.budget_type_id !== 'all' ? String(filters.budget_type_id) : undefined;
+
+  const allowedCatIds = budgetTypeId
+    ? new Set(db.budget_categories.filter((c) => c.budget_type_id === budgetTypeId).map((c) => c.id))
+    : null;
 
   const deptMap = new Map(db.departments.map((d) => [d.id, d]));
   const catMap = new Map(db.budget_categories.map((c) => [c.id, c.name]));
+  const catTypeMap = new Map(db.budget_categories.map((c) => [c.id, c.budget_type_id]));
+  const typeNameMap = new Map((db.budget_types || []).map((t) => [t.id, t.name]));
   const userMap = new Map(db.users.map((u) => [u.id, u.name]));
 
   // 1. Executive Metrics
-  const metrics = computeDepartmentMetrics(Array.from(targetDeptIds), fyId);
+  const metrics = computeDepartmentMetrics(Array.from(targetDeptIds), fyId, budgetTypeId);
 
-  // 2. Budget Category Breakdown (for Department or Centre)
-  const budgets = db.department_budgets.filter((b) => targetDeptIds.has(b.department_id) && b.financial_year_id === fyId);
-  const categories = budgets.map((b) => {
-    const alloc = Number(b.allocated_amount) || 0;
-    const app = Number(b.approved_amount) || 0;
-    const pend = Number(b.pending_amount) || 0;
-    return {
-      category_id: b.budget_category_id,
-      category_name: catMap.get(b.budget_category_id) || 'Category Allocation',
-      allocated: alloc,
-      approved: app,
-      pending: pend,
-      available: alloc - app - pend,
-      utilization: alloc > 0 ? `${Math.round(((app + pend) / alloc) * 100)}%` : '0%',
-    };
-  });
-
-  // Authoritative Scoped NFAs: Single Source of Truth for Sections 1, 2, and 3
-  const scopedNfas = db.nfas.filter(
-    (n) => (targetDeptIds.has(n.department_id) || (n.centre_id && targetDeptIds.has(n.centre_id))) &&
-           n.status !== 'draft' &&
-           (!fyId || n.financial_year_id === fyId)
+  // 2. Budget Category Breakdown (aggregated cleanly by category_id to prevent double-counting)
+  const budgets = db.department_budgets.filter(
+    (b) =>
+      targetDeptIds.has(b.department_id) &&
+      b.financial_year_id === fyId &&
+      (!allowedCatIds || allowedCatIds.has(b.budget_category_id))
   );
+  const catAgg = new Map<string, { allocated: number; approved: number; pending: number }>();
+  budgets.forEach((b) => {
+    const cur = catAgg.get(b.budget_category_id) || { allocated: 0, approved: 0, pending: 0 };
+    cur.allocated += Number(b.allocated_amount) || 0;
+    cur.approved += Number(b.approved_amount) || 0;
+    cur.pending += Number(b.pending_amount) || 0;
+    catAgg.set(b.budget_category_id, cur);
+  });
+  const categories = Array.from(catAgg.entries()).map(([catId, agg]) => {
+    const avail = agg.allocated - agg.approved - agg.pending;
+    const utilNum = agg.allocated > 0 ? Math.round(((agg.approved + agg.pending) / agg.allocated) * 1000) / 10 : 0;
+    const btId = catTypeMap.get(catId);
+    return {
+      category_id: catId,
+      category_name: catMap.get(catId) || 'Category Allocation',
+      budget_type_name: btId ? (typeNameMap.get(btId) || '') : '',
+      allocated: agg.allocated,
+      approved: agg.approved,
+      pending: agg.pending,
+      available: avail,
+      utilization_pct: utilNum,
+      utilization: `${Math.round(utilNum)}%`,
+    };
+  }).sort((a, b) => b.allocated - a.allocated);
+
+  // Authoritative Scoped NFAs: Single Source of Truth for Sections 1, 2, 3, and Charts
+  const scopedNfas = db.nfas.filter(
+    (n) =>
+      !n.is_deleted &&
+      (targetDeptIds.has(n.department_id) || (n.centre_id && targetDeptIds.has(n.centre_id))) &&
+      n.status !== 'draft' &&
+      (!fyId || n.financial_year_id === fyId) &&
+      (!allowedCatIds || allowedCatIds.has(n.budget_category_id))
+  );
+  const scopedNfaIds = new Set(scopedNfas.map((n) => n.id));
 
   // Group scoped NFAs by creator for Section 2
   const nfasByCreator = new Map<string, typeof scopedNfas>();
@@ -469,16 +510,100 @@ export function getExecutiveSummaryData(
     orgCode = resolution.selectedCentre.code;
   }
 
-  // School departments breakdown if scope is school
-  let departmentsBreakdown: any[] | undefined;
-  if (resolution.scope === 'school') {
-    const depts = db.departments.filter((d) => targetDeptIds.has(d.id));
-    departmentsBreakdown = depts.map((d) => ({
+  // Department-wise breakdown for charts & tables (scoped strictly to authorized targetDeptIds)
+  const scopedDepts = db.departments.filter((d) => targetDeptIds.has(d.id) && d.is_active);
+  const departmentsComparison = scopedDepts.map((d) => {
+    const dm = computeDepartmentMetrics([d.id], fyId, budgetTypeId);
+    const utilPct = dm.allocated > 0 ? Math.round(((dm.approved + dm.pending) / dm.allocated) * 1000) / 10 : 0;
+    return {
       id: d.id,
       name: d.name,
       code: d.code,
-      metrics: computeDepartmentMetrics([d.id], fyId),
-    }));
+      category: d.category,
+      allocated: dm.allocated,
+      approved: dm.approved,
+      pending: dm.pending,
+      available: dm.available,
+      utilization_pct: utilPct,
+      total_revenue: dm.total_revenue,
+      total_nfas: dm.total_nfas,
+      metrics: dm,
+    };
+  });
+
+  // School-wise financial summaries (only when authorized for campus or school scope)
+  const isSenior = ['super_admin', 'director', 'finance', 'finance_head'].includes(user.role);
+  const schoolComparison: any[] = [];
+  if (resolution.scope === 'campus' && isSenior) {
+    (db.schools || []).forEach((s) => {
+      const sDepts = db.departments.filter((d) => d.school_id === s.id && d.is_active);
+      const sm = computeDepartmentMetrics(sDepts.map((d) => d.id), fyId, budgetTypeId);
+      const utilPct = sm.allocated > 0 ? Math.round(((sm.approved + sm.pending) / sm.allocated) * 1000) / 10 : 0;
+      schoolComparison.push({
+        id: s.id,
+        code: s.code,
+        name: s.name,
+        departments_count: sDepts.length,
+        allocated: sm.allocated,
+        approved: sm.approved,
+        pending: sm.pending,
+        available: sm.available,
+        utilization_pct: utilPct,
+        total_revenue: sm.total_revenue,
+      });
+    });
+  } else if (resolution.scope === 'school' && resolution.selectedSchool) {
+    const s = resolution.selectedSchool;
+    const utilPct = metrics.allocated > 0 ? Math.round(((metrics.approved + metrics.pending) / metrics.allocated) * 1000) / 10 : 0;
+    schoolComparison.push({
+      id: s.id,
+      code: s.code,
+      name: s.name,
+      departments_count: scopedDepts.length,
+      allocated: metrics.allocated,
+      approved: metrics.approved,
+      pending: metrics.pending,
+      available: metrics.available,
+      utilization_pct: utilPct,
+      total_revenue: metrics.total_revenue,
+    });
+  }
+
+  // Academic-Year Expenditure Trends (real DB records across all configured financial years)
+  const sortedFys = [...(db.financial_years || [])].sort((a, b) => String(a.label).localeCompare(String(b.label)));
+  const fyTrends = sortedFys.map((f) => {
+    const fm = computeDepartmentMetrics(Array.from(targetDeptIds), f.id, budgetTypeId);
+    return {
+      fy_id: f.id,
+      label: f.label,
+      is_active: Boolean(f.is_active),
+      allocated: fm.allocated,
+      approved: fm.approved,
+      pending: fm.pending,
+      available: fm.available,
+      revenue: fm.total_revenue,
+      nfas: fm.total_nfas,
+    };
+  });
+
+  // Honorarium & Disbursements summary (real DB records from resource_person_bank_details)
+  const scopedRps = (db.resource_person_bank_details || []).filter((rp) => scopedNfaIds.has(rp.nfa_id));
+  const totalHonorarium = scopedRps.reduce((s, rp) => s + (Number(rp.honorarium_amount) || 0), 0);
+  const disbursedHonorarium = scopedRps
+    .filter((rp) => rp.tracking_status === 'paid')
+    .reduce((s, rp) => s + (Number(rp.net_payable_amount ?? rp.approved_honorarium ?? rp.honorarium_amount) || 0), 0);
+  const pendingHonorarium = Math.max(0, totalHonorarium - disbursedHonorarium);
+
+  // Event vs Purchase distribution (counts & amounts)
+  const eventNfas = scopedNfas.filter((n) => (n.nfa_type || 'event') === 'event');
+  const purchaseNfas = scopedNfas.filter((n) => n.nfa_type === 'purchase');
+  const eventAmount = eventNfas.reduce((s, n) => s + (Number(n.total_amount) || 0), 0);
+  const purchaseAmount = purchaseNfas.reduce((s, n) => s + (Number(n.total_amount) || 0), 0);
+
+  // School departments breakdown if scope is school or campus
+  let departmentsBreakdown: any[] | undefined;
+  if (resolution.scope === 'school' || resolution.scope === 'campus') {
+    departmentsBreakdown = departmentsComparison;
   }
 
   return {
@@ -487,12 +612,49 @@ export function getExecutiveSummaryData(
     org_code: orgCode,
     financial_year: fyLabel,
     financial_year_id: fyId,
+    budget_type_id: budgetTypeId || 'all',
     include_all_faculty: resolution.includeAllFaculty,
     metrics,
     categories,
     faculty_activity: facultyActivity,
     detailed_nfas: detailedNfas,
     departments: departmentsBreakdown,
+    analytics: {
+      department_comparison: departmentsComparison.map(({ metrics: _m, ...rest }) => rest),
+      school_comparison: schoolComparison,
+      fy_trends: fyTrends,
+      nfa_status_distribution: {
+        approved: metrics.approved_nfas,
+        pending: metrics.pending_nfas,
+        rejected: metrics.rejected_nfas,
+        total: metrics.total_nfas,
+      },
+      nfa_type_distribution: {
+        event_count: eventNfas.length,
+        purchase_count: purchaseNfas.length,
+        event_amount: eventAmount,
+        purchase_amount: purchaseAmount,
+      },
+      revenue_breakdown: {
+        total: metrics.total_revenue,
+        verified: metrics.verified_revenue,
+        pending: metrics.pending_revenue,
+        returned: metrics.returned_revenue,
+      },
+      honorarium_summary: {
+        recipient_count: scopedRps.length,
+        total_honorarium: totalHonorarium,
+        disbursed_amount: disbursedHonorarium,
+        pending_disbursement: pendingHonorarium,
+      },
+      purchase_summary: {
+        purchase_nfa_count: purchaseNfas.length,
+        purchase_nfa_amount: purchaseAmount,
+        invoices_paid: metrics.invoices_paid,
+        invoices_pending: metrics.invoices_pending,
+        invoices_total: metrics.invoices_paid + metrics.invoices_pending,
+      },
+    },
   };
 }
 

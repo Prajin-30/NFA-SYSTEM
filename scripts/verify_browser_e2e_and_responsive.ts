@@ -159,6 +159,12 @@ async function run() {
       if (repTab) (repTab as HTMLElement).click();
     });
     await new Promise((r) => setTimeout(r, 700));
+    await page.evaluate(() => {
+      const catBtns = [...document.querySelectorAll('.cu-report-selector-panel button')];
+      const actCat = catBtns.find((b) => b.textContent?.includes('Activity, Procurement & Governance'));
+      if (actCat) (actCat as HTMLElement).click();
+    });
+    await new Promise((r) => setTimeout(r, 700));
     const selectedEventAct = await page.evaluate(() => {
       const btn = document.querySelector('button[data-rep="event_activity"]') as HTMLElement | null;
       if (btn) {
@@ -189,6 +195,11 @@ async function run() {
 
     await createPage.goto(`${baseUrl}/nfa-create.html`, { waitUntil: 'networkidle0', timeout: 30000 });
     await createPage.waitForSelector('#sdgGridContainer .sdg-chip', { timeout: 10000 });
+    await createPage.evaluate(() => {
+      const addRpBtn = [...document.querySelectorAll('button')].find((b) => b.textContent?.includes('Add Resource Person'));
+      if (addRpBtn) (addRpBtn as HTMLElement).click();
+    });
+    await new Promise((r) => setTimeout(r, 300));
 
     const createChecks = await createPage.evaluate(() => {
       const sdgChips = [...document.querySelectorAll('#sdgGridContainer .sdg-chip')];

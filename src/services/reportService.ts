@@ -661,7 +661,7 @@ export function getExecutiveSummaryData(
 /**
  * Builds the school comprehensive bundle for school budget reports
  */
-export function getSchoolReportBundle(schoolCodeOrId: string = 'SOET', _user: any, fyId?: string) {
+export function getSchoolReportBundle(schoolCodeOrId: string = 'SOET', user: any, fyId?: string) {
   const db = store.data;
   const targetCode = String(schoolCodeOrId || 'SOET').toUpperCase();
   let school = (db.schools || []).find((s) => s.id === schoolCodeOrId || s.code.toUpperCase() === targetCode);
@@ -669,6 +669,10 @@ export function getSchoolReportBundle(schoolCodeOrId: string = 'SOET', _user: an
     school = (db.schools && db.schools[0]) || { id: 'soet', code: 'SOET', name: 'School of Engineering & Technology', campus: 'Bengaluru – Kengeri Campus' };
   } else if (!school) {
     school = { id: schoolCodeOrId, code: targetCode, name: `School (${targetCode})`, campus: 'Bengaluru – Kengeri Campus' };
+  }
+
+  if (user && !checkReportScopeAuthorization(user, 'school', school.id)) {
+    throw new Error('Forbidden: You do not have permission to access this school report bundle');
   }
 
   const deptMap = new Map(db.departments.map((d) => [d.id, d]));
@@ -936,13 +940,20 @@ export function getReportDataset(
     }
 
     case 'school_budget': {
+      if (!isSenior && !isDean) {
+        return [];
+      }
       const rows: any[] = [];
       let sl = 1;
       let schools = db.schools || [];
+      if (isDean && deanSchool) {
+        schools = schools.filter((s) => s.id === deanSchool.id);
+      }
       if (resolution.selectedSchool) {
         schools = schools.filter((s) => s.id === resolution.selectedSchool?.id);
       }
       schools.forEach((s) => {
+        if (!checkReportScopeAuthorization(user, 'school', s.id)) return;
         const sDepts = db.departments.filter((d) => d.school_id === s.id);
         const m = computeDepartmentMetrics(sDepts.map((d) => d.id), targetFyId);
         rows.push({
@@ -962,6 +973,9 @@ export function getReportDataset(
     }
 
     case 'campus_budget': {
+      if (!checkReportScopeAuthorization(user, 'campus')) {
+        return [];
+      }
       const pickCampusRow = (sl: number, segment: string, m: ReturnType<typeof computeDepartmentMetrics>) => ({
         sl_no: sl,
         segment,
@@ -1322,8 +1336,10 @@ export function getReportDataset(
         return nfaInScope(n);
       });
       return inFlight.map((n, idx) => {
-        const createdDate = new Date(n.created_at || n.date);
-        const daysPending = Math.max(0, Math.floor((Date.now() - createdDate.getTime()) / (1000 * 60 * 60 * 24)));
+        const createdDate = new Date(n.created_at || n.date || Date.now());
+        const daysPending = Number.isFinite(createdDate.getTime())
+          ? Math.max(0, Math.floor((Date.now() - createdDate.getTime()) / (1000 * 60 * 60 * 24)))
+          : 0;
         return {
           sl_no: idx + 1,
           ref_no: n.ref_no,

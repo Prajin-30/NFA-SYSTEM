@@ -8,6 +8,8 @@ import { store } from '../store.js';
 import { requireAuth, type AuthedRequest } from '../middleware/auth.js';
 import { registerUnicodeFonts, formatPdfCurrency, type RegisteredPdfFonts } from '../lib/fontResolver.js';
 import { sanitizeFormulaInjection } from '../lib/fileValidation.js';
+import { ensurePdfSpace } from '../lib/pdfCharts.js';
+import { renderExecutiveSummaryVisuals, renderReportVisuals } from '../lib/reportPdfVisuals.js';
 import {
   checkReportScopeAuthorization,
   resolveAuthorizedScope,
@@ -197,11 +199,32 @@ reportsRouter.get('/summary/centre/:id', (req: AuthedRequest, res) => {
 });
 
 /**
+ * Validates reportType-level RBAC before returning dataset or generating exports.
+ */
+function assertReportTypeAuthorization(user: AuthedRequest['user'], reportType: string, filters: any): string | null {
+  if (!user) return 'Unauthorized';
+  if (reportType === 'campus_budget' && !checkReportScopeAuthorization(user, 'campus')) {
+    return 'Forbidden: Campus budget report requires institutional executive role';
+  }
+  if (reportType === 'school_budget') {
+    const targetSchool = filters?.school_id || filters?.school || filters?.targetId || filters?.id;
+    if (!checkReportScopeAuthorization(user, 'school', targetSchool ? String(targetSchool) : undefined)) {
+      return 'Forbidden: School budget report requires school-level or executive authorization';
+    }
+  }
+  return null;
+}
+
+/**
  * GET /api/reports/data/:reportType
  * Returns structured data for the table preview, applying strict organization and FY filters
  */
 reportsRouter.get('/data/:reportType', (req: AuthedRequest, res) => {
   const { reportType } = req.params;
+  const authErr = assertReportTypeAuthorization(req.user!, reportType, req.query);
+  if (authErr) {
+    return res.status(403).json({ error: authErr });
+  }
   const data = getReportDataset(reportType, req.user!, req.query);
   res.json({
     report_type: reportType,
@@ -462,12 +485,12 @@ function renderExecutiveSummarySection3(
 
   // Column definitions for primary row
   const colW = {
-    sl_no: 26,
-    ref_no: 82,
+    sl_no: 24,
+    ref_no: 112,
     date: 52,
-    title: tableWidth - (26 + 82 + 52 + 82 + 81), // 200.28 pt
-    requested: 82,
-    approved: 81,
+    title: tableWidth - (24 + 112 + 52 + 80 + 80),
+    requested: 80,
+    approved: 80,
   };
 
   function drawSection3Header() {
@@ -497,10 +520,11 @@ function renderExecutiveSummarySection3(
   drawSection3Header();
 
   rows.forEach((r, idx) => {
-    // Measure title height
+    // Measure ref_no and title height so neither ever clips
     doc.font(regFont).fontSize(7.5);
+    const refH = doc.heightOfString(String(r.ref_no || '—'), { width: colW.ref_no - 6 });
     const titleH = doc.heightOfString(String(r.title || '—'), { width: colW.title - 8 });
-    const primaryH = Math.max(16, titleH + 6);
+    const primaryH = Math.max(16, Math.max(refH, titleH) + 6);
     const subH = 14;
     const totalRowH = primaryH + subH;
 
@@ -591,19 +615,19 @@ function drawOfficialHeader(
     .fillColor(TEXT_DARK)
     .text('Bengaluru – Kengeri Campus · Institutional NFA & Budget Management System', leftMargin + 65, topY + 20)
     .font(boldFont)
-    .fontSize(11)
+    .fontSize(10)
     .fillColor(CHRIST_BLUE)
-    .text(`OFFICIAL INSTITUTIONAL REPORT: ${title.toUpperCase()}`, leftMargin + 65, topY + 34);
+    .text(`OFFICIAL INSTITUTIONAL REPORT: ${title.toUpperCase()}`, leftMargin + 65, topY + 34, { width: contentWidth - 65 });
 
   doc
     .font(regFont)
     .fontSize(8)
     .fillColor('#64748B')
-    .text(`Academic Year: ${fyLabel} | Generated: ${new Date().toLocaleString('en-IN')} | Authorized User: ${user.name} (${user.role.toUpperCase()})`, leftMargin, topY + 64);
+    .text(`Academic Year: ${fyLabel} | Generated: ${new Date().toLocaleString('en-IN')} | Authorized User: ${user.name} (${user.role.toUpperCase()})`, leftMargin, topY + 66);
 
-  doc.moveTo(leftMargin, topY + 76).lineTo(leftMargin + contentWidth, topY + 76).strokeColor(CHRIST_BLUE).lineWidth(1.5).stroke();
+  doc.moveTo(leftMargin, topY + 78).lineTo(leftMargin + contentWidth, topY + 78).strokeColor(CHRIST_BLUE).lineWidth(1.5).stroke();
 
-  return topY + 88;
+  return topY + 90;
 }
 
 /**
@@ -621,7 +645,7 @@ function renderPdfFooters(doc: PDFKit.PDFDocument, leftMargin: number, contentWi
       .fontSize(7.5)
       .fillColor('#94A3B8')
       .text(
-        `CHRIST (Deemed to be University) — Institutional Confidential Document | Page ${i + 1} of ${pageRange.count}`,
+        `CHRIST (Deemed to be University), Bengaluru – Kengeri Campus © 2026 | Page ${i + 1} of ${pageRange.count}`,
         leftMargin,
         pageHeight - 22,
         { align: 'center', width: contentWidth, lineBreak: false }
@@ -668,32 +692,9 @@ reportsRouter.all('/summary/export/pdf', (req: AuthedRequest, res: Response) => 
     fonts
   );
 
-  // Section 1: Executive KPI Overview Box
-  doc.font(fonts.fontBold).fontSize(11).fillColor(CHRIST_BLUE).text('SECTION 1: FINANCIAL CEILING & COMMITMENTS SUMMARY', leftMargin, curY);
-  curY += 16;
-
-  doc.rect(leftMargin, curY, contentWidth, 48).fillColor('#F1F5F9').strokeColor(BORDER_LIGHT).lineWidth(1).fillAndStroke();
-  const kpiCol = Math.floor(contentWidth / 4);
-  const m = summary.metrics;
-  const kpis = [
-    { l: 'Allocated Budget', v: formatPdfCurrency(m.allocated, fonts.hasUnicode), c: CHRIST_BLUE },
-    { l: 'Approved Expenditure', v: formatPdfCurrency(m.approved, fonts.hasUnicode), c: '#16A34A' },
-    { l: 'Active Reservations', v: formatPdfCurrency(m.pending, fonts.hasUnicode), c: '#CA8A04' },
-    { l: 'Available Balance', v: formatPdfCurrency(m.available, fonts.hasUnicode), c: '#0284C7' },
-  ];
-  kpis.forEach((k, idx) => {
-    doc.font(fonts.fontBold).fontSize(7.5).fillColor('#64748B').text(k.l.toUpperCase(), leftMargin + idx * kpiCol + 8, curY + 8);
-    doc.font(fonts.fontBold).fontSize(13).fillColor(k.c).text(k.v, leftMargin + idx * kpiCol + 8, curY + 24);
-  });
-  curY += 60;
-
-  // Secondary metrics line
-  doc.font(fonts.fontRegular).fontSize(8.5).fillColor(TEXT_DARK).text(
-    `Total NFAs: ${m.total_nfas} (Approved: ${m.approved_nfas} · In-Flight: ${m.pending_nfas} · Rejected: ${m.rejected_nfas}) | Events Completed: ${m.events_completed_count}/${m.event_nfas_count} | Revenue Generated: ${formatPdfCurrency(m.total_revenue, fonts.hasUnicode)} (Verified: ${formatPdfCurrency(m.verified_revenue, fonts.hasUnicode)}) | Invoices Paid: ${formatPdfCurrency(m.invoices_paid, fonts.hasUnicode)} (Pending: ${formatPdfCurrency(m.invoices_pending, fonts.hasUnicode)})`,
-    leftMargin,
-    curY
-  );
-  curY += 20;
+  // Section 1: Executive Financial Ceiling, Operational Overview & Graphical Analytics
+  curY = renderExecutiveSummaryVisuals(doc, summary, curY, pageWidth, pageHeight, leftMargin, rightMargin, fonts);
+  curY = ensurePdfSpace(doc, curY, 70, pageHeight);
 
   // Section 2: Faculty-wise NFA Activity Tables (Split into 2A and 2B for clean portrait readability)
   doc.font(fonts.fontBold).fontSize(11).fillColor(CHRIST_BLUE).text(`SECTION 2: FACULTY NFA ACTIVITY & PERFORMANCE (${summary.faculty_activity.length} Faculty Members)`, leftMargin, curY);
@@ -751,6 +752,10 @@ reportsRouter.all('/export/:reportType/pdf', (req: AuthedRequest, res: Response)
   const { reportType } = req.params;
   const user = req.user!;
   const filters = { ...(req.query || {}), ...(req.body || {}) };
+  const authErr = assertReportTypeAuthorization(user, reportType, filters);
+  if (authErr) {
+    return res.status(403).json({ error: authErr });
+  }
   const data = getReportDataset(reportType, user, filters);
   const resolution = resolveAuthorizedScope(user, filters);
 
@@ -798,27 +803,15 @@ reportsRouter.all('/export/:reportType/pdf', (req: AuthedRequest, res: Response)
   );
 
   if (reportType === 'school_budget') {
-    // Multi-section school report
+    // Multi-section school report with unique graphical presentation
     const targetSchool = filters.school || filters.targetId || filters.id || resolution.selectedSchool?.id || 'SOET';
     const bundle = getSchoolReportBundle(targetSchool, user, resolution.financialYear.id);
 
-    doc.font(fonts.fontBold).fontSize(11).fillColor(CHRIST_BLUE).text(`SECTION 1: ${bundle.overview.school_name.toUpperCase()} OVERVIEW & METRICS`, leftMargin, curY);
+    doc.font(fonts.fontBold).fontSize(11).fillColor(CHRIST_BLUE).text(`SECTION 1: ${bundle.overview.school_name.toUpperCase()} OVERVIEW & ANALYTICS`, leftMargin, curY);
     curY += 16;
 
-    // KPI box
-    doc.rect(leftMargin, curY, contentWidth, 44).fillColor('#F1F5F9').strokeColor(BORDER_LIGHT).lineWidth(1).fillAndStroke();
-    const kpiCol = Math.floor(contentWidth / 4);
-    const kpis = [
-      { l: 'Allocated Budget', v: formatPdfCurrency(bundle.overview.allocated_budget, fonts.hasUnicode), c: CHRIST_BLUE },
-      { l: 'Approved Expenses', v: formatPdfCurrency(bundle.overview.approved_expenditure, fonts.hasUnicode), c: '#16A34A' },
-      { l: 'Active Reservations', v: formatPdfCurrency(bundle.overview.pending_reservations, fonts.hasUnicode), c: '#CA8A04' },
-      { l: 'Remaining Balance', v: formatPdfCurrency(bundle.overview.available_balance, fonts.hasUnicode), c: '#0284C7' },
-    ];
-    kpis.forEach((k, idx) => {
-      doc.font(fonts.fontBold).fontSize(7.5).fillColor('#64748B').text(k.l.toUpperCase(), leftMargin + idx * kpiCol + 8, curY + 8);
-      doc.font(fonts.fontBold).fontSize(13).fillColor(k.c).text(k.v, leftMargin + idx * kpiCol + 8, curY + 22);
-    });
-    curY += 56;
+    curY = renderReportVisuals(doc, 'school_budget', data, bundle, curY, pageWidth, pageHeight, leftMargin, rightMargin, fonts);
+    curY = ensurePdfSpace(doc, curY, 70, pageHeight);
 
     doc.font(fonts.fontBold).fontSize(11).fillColor(CHRIST_BLUE).text('SECTION 2: DEPARTMENT-WISE FINANCIAL & APPROVAL STATUS', leftMargin, curY);
     curY += 16;
@@ -826,10 +819,14 @@ reportsRouter.all('/export/:reportType/pdf', (req: AuthedRequest, res: Response)
     const deptKeys = ['sl_no', 'department_code', 'total_nfas', 'approved_nfas', 'pending_nfas', 'allocated', 'approved', 'pending', 'available', 'utilization'];
     curY = renderPdfTable(doc, deptKeys, bundle.departments, curY, pageWidth, pageHeight, leftMargin, rightMargin, fonts);
   } else {
-    // Standard 14 report table
+    // Standard 14 report with unique KPI cards + charts + complete detailed table
     if (data.length === 0) {
       doc.font(fonts.fontRegular).fontSize(10).fillColor(TEXT_DARK).text('No records found matching the requested reporting criteria.', leftMargin, curY);
     } else {
+      curY = renderReportVisuals(doc, reportType, data, null, curY, pageWidth, pageHeight, leftMargin, rightMargin, fonts);
+      curY = ensurePdfSpace(doc, curY, 70, pageHeight);
+      doc.font(fonts.fontBold).fontSize(10.5).fillColor(CHRIST_BLUE).text(`DETAILED DATA TABLE (${data.length} Records)`, leftMargin, curY);
+      curY += 14;
       curY = renderPdfTable(doc, exportKeys, data, curY, pageWidth, pageHeight, leftMargin, rightMargin, fonts);
     }
   }
@@ -993,6 +990,10 @@ reportsRouter.all('/export/:reportType/excel', async (req: AuthedRequest, res: R
   const { reportType } = req.params;
   const user = req.user!;
   const filters = { ...(req.query || {}), ...(req.body || {}) };
+  const authErr = assertReportTypeAuthorization(user, reportType, filters);
+  if (authErr) {
+    return res.status(403).json({ error: authErr });
+  }
   const data = getReportDataset(reportType, user, filters);
   const resolution = resolveAuthorizedScope(user, filters);
 

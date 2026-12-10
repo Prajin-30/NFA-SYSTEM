@@ -9,7 +9,7 @@ async function compare() {
 
   if (store.initPromise) await store.initPromise;
 
-  const excelPath = path.resolve('template', 'reference.xlsx');
+  const excelPath = path.resolve('templates', 'reference.xlsx');
   const buffer = fs.readFileSync(excelPath);
   const preview = await analyzeMasterBudgetWorkbook(buffer, 'reference.xlsx', store.data);
 

@@ -6,7 +6,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const templatePath = path.join(__dirname, '..', '..', 'template', 'reference.xlsx');
+const templatePath = path.join(__dirname, '..', '..', 'templates', 'reference.xlsx');
 
 export async function exportBudgetReportExcel(res: Response, db: DB, department_id?: string, financial_year_id?: string) {
   const fy = db.financial_years.find((f) => f.id === financial_year_id) || db.financial_years.find((f) => f.is_active) || db.financial_years[0];

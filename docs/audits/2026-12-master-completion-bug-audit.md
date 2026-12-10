@@ -134,3 +134,4 @@
   - SQL: `data/backups/cu_nfa_prod_pre_013_2026-12-01T13-59-52-459Z.sql` (`1,104,049 B`, `1,804 INSERTs`, SHA-256 `6741fce47dd702bf99b6260b1501d0536f44b333eaba4a96a58af6b42e470d71`)
 - **Rollback Procedure:** Application rollback to `4d73fe1` or `1f84eba` via Render dashboard or `git revert` requires zero destructive database changes.
 - **Remaining Operational Note:** `npm audit` reports `0 critical, 0 high`, and `4 moderate` transitive advisories (`qs` via `express@4.19.2`, `uuid` via `exceljs@4.4.0` requiring major upgrade); preserved intentionally to avoid breaking dependency changes. Live email delivery remains in `mock` mode (`email_provider: "mock"` on Render) until institutional Resend/SMTP credentials are enabled.
+

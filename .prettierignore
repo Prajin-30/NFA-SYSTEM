@@ -1,0 +1,8 @@
+node_modules/
+dist/
+scratch/
+data/
+certs/
+public/
+*.md
+package-lock.json

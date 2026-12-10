@@ -2,7 +2,7 @@ import ExcelJS from 'exceljs';
 import path from 'path';
 
 async function inspectReference() {
-  const filePath = path.resolve('template', 'reference.xlsx');
+  const filePath = path.resolve('templates', 'reference.xlsx');
   console.log('Inspecting:', filePath);
   const wb = new ExcelJS.Workbook();
   await wb.xlsx.readFile(filePath);

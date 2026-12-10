@@ -28,9 +28,9 @@ async function restoreSerialNumbers() {
   fs.writeFileSync(backupPath, JSON.stringify(backupRes.rows, null, 2));
   console.log(`✓ Backup saved to: ${backupPath} (${backupRes.rows.length} records)\n`);
 
-  // 2. PARSE ORIGINAL EXCEL WORKBOOK (template/reference.xlsx)
+  // 2. PARSE ORIGINAL EXCEL WORKBOOK (templates/reference.xlsx)
   console.log('[STEP 2] Parsing original reference Excel workbook...');
-  const refPath = path.resolve('template', 'reference.xlsx');
+  const refPath = path.resolve('templates', 'reference.xlsx');
   const wb = new ExcelJS.Workbook();
   await wb.xlsx.readFile(refPath);
 

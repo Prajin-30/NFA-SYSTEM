@@ -4,6 +4,8 @@ dist/
 !.env.example
 scratch/
 data/*
+!data/signatures/
+!data/signatures/*.png
 !data/nfa-attachments/
 !data/nfa-attachments/.gitkeep
 !data/db.sample.json

@@ -96,10 +96,19 @@ async function runRestorationVerification() {
     assert.ok(fs.existsSync(nfaCreateHtmlPath), 'nfa-create.html exists');
     const htmlContent = fs.readFileSync(nfaCreateHtmlPath, 'utf8');
 
-    // Extract inline script and test through V8 engine
-    const scriptMatch = htmlContent.match(/<script[\s\S]*?>([\s\S]*?)<\/script>/i);
-    assert.ok(scriptMatch, 'Script block found in nfa-create.html');
-    new vm.Script(scriptMatch[1]);
+    // Extract all inline scripts (excluding external src scripts) and test through V8 engine
+    const scriptRegex = /<script\b([^>]*)>([\s\S]*?)<\/script>/gi;
+    const inlineScripts: string[] = [];
+    let sMatch: RegExpExecArray | null;
+    while ((sMatch = scriptRegex.exec(htmlContent)) !== null) {
+      if (!/\bsrc\s*=/i.test(sMatch[1])) {
+        inlineScripts.push(sMatch[2]);
+      }
+    }
+    assert.ok(inlineScripts.length > 0, 'Script block found in nfa-create.html');
+    for (const inlineCode of inlineScripts) {
+      new vm.Script(inlineCode);
+    }
     pass('nfa-create.html: Inline script compiles with 100% valid V8 JavaScript syntax');
 
     // Check presence of restored sections and IDs

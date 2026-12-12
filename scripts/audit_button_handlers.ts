@@ -3,13 +3,20 @@ import path from 'path';
 
 const html = fs.readFileSync(path.join(process.cwd(), 'public', 'index.html'), 'utf-8');
 
-// 1. Find all declared functions in <script>
-const scriptMatch = html.match(/<script\b[^>]*>([\s\S]*?)<\/script>/i);
-if (!scriptMatch) {
+// 1. Find all declared functions across inline <script> blocks (excluding external src scripts)
+const scriptRegex = /<script\b([^>]*)>([\s\S]*?)<\/script>/gi;
+const inlineScripts: string[] = [];
+let sm: RegExpExecArray | null;
+while ((sm = scriptRegex.exec(html)) !== null) {
+  if (!/\bsrc\s*=/i.test(sm[1])) {
+    inlineScripts.push(sm[2]);
+  }
+}
+if (inlineScripts.length === 0) {
   console.error('No script found');
   process.exit(1);
 }
-const script = scriptMatch[1];
+const script = inlineScripts.join('\n');
 
 const declaredFunctions = new Set<string>();
 // Match function names: function foo, async function foo, const foo = function, let foo = ..., window.foo =

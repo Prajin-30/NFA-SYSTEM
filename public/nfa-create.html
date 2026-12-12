@@ -879,6 +879,67 @@
       to { opacity: 1; transform: translateY(0); }
     }
   </style>
+  <!-- Google Analytics 4 -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-B188NWEDBP"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag() {
+      dataLayer.push(arguments);
+    }
+    (function () {
+      var measurementId = 'G-B188NWEDBP';
+      var consentMatch = document.cookie.match(/(?:^|;\s*)cu_nfa_ga_consent=([^;]+)/);
+      var savedConsent = consentMatch ? decodeURIComponent(consentMatch[1]) : null;
+      var privacyOptOut =
+        navigator.globalPrivacyControl === true ||
+        navigator.doNotTrack === '1' ||
+        window.doNotTrack === '1';
+      var isAnalyticsGranted = savedConsent === 'granted' && !privacyOptOut;
+      window['ga-disable-' + measurementId] = !isAnalyticsGranted;
+      gtag('consent', 'default', {
+        ad_storage: 'denied',
+        ad_user_data: 'denied',
+        ad_personalization: 'denied',
+        analytics_storage: isAnalyticsGranted ? 'granted' : 'denied'
+      });
+
+      var safeSearch = '';
+      try {
+        var params = new URLSearchParams(window.location.search || '');
+        var allowUtm = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content'];
+        var kept = new URLSearchParams();
+        allowUtm.forEach(function (k) {
+          var v = params.get(k);
+          if (v && v.indexOf('@') === -1 && !/https?:\/\//i.test(v) && v.length <= 120) {
+            kept.set(k, v);
+          }
+        });
+        var qs = kept.toString();
+        safeSearch = qs ? '?' + qs : '';
+      } catch (e) {}
+
+      var safeRef = '';
+      try {
+        if (document.referrer) {
+          var refUrl = new URL(document.referrer);
+          safeRef = refUrl.origin + refUrl.pathname;
+        }
+      } catch (e) {}
+
+      if (isAnalyticsGranted) {
+        window.__cuNfaGtagConfigured = true;
+        gtag('js', new Date());
+        gtag('config', 'G-B188NWEDBP', {
+          send_page_view: false,
+          allow_google_signals: false,
+          allow_ad_personalization_signals: false,
+          page_location: window.location.origin + window.location.pathname + safeSearch,
+          page_referrer: safeRef
+        });
+      }
+    })();
+  </script>
+  <script defer src="/analytics.js?v=2"></script>
 </head>
 
 <body>
@@ -917,7 +978,7 @@
     </div>
 
     <!-- FORM -->
-    <form id="nfaForm" onsubmit="event.preventDefault();">
+    <form id="nfaForm" action="/nfa-create" onsubmit="event.preventDefault();">
       <!-- SECTION 1: PROPOSAL COORDINATES & BUDGET SOURCE -->
       <div class="card">
         <div class="card-title">1. Proposal Coordinates &amp; Budget Source</div>
@@ -1511,6 +1572,11 @@
       document.getElementById('userNameText').textContent = USER.name || 'User';
       document.getElementById('userRoleBadge').textContent = (USER.role || 'faculty').toUpperCase().replace(/_/g, ' ');
       document.getElementById('nfaFacultyName').value = USER.name || '';
+      if (window.cuNfaAnalytics && typeof window.cuNfaAnalytics.trackPageView === 'function') {
+        window.cuNfaAnalytics.trackPageView('/nfa-create', 'CU-NFA — Create NFA');
+      } else {
+        window.__cuNfaPendingPageView = { pagePath: '/nfa-create', pageTitle: 'CU-NFA — Create NFA' };
+      }
     }
 
     // Broadcast channel for cross-tab synchronization

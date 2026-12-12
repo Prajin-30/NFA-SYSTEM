@@ -2308,6 +2308,73 @@
       flex-shrink: 0 !important;
     }
   </style>
+  <!-- Google Analytics 4 -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-B188NWEDBP"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag() {
+      dataLayer.push(arguments);
+    }
+    (function () {
+      var measurementId = 'G-B188NWEDBP';
+      var consentMatch = document.cookie.match(/(?:^|;\s*)cu_nfa_ga_consent=([^;]+)/);
+      var savedConsent = consentMatch ? decodeURIComponent(consentMatch[1]) : null;
+      var privacyOptOut =
+        navigator.globalPrivacyControl === true ||
+        navigator.doNotTrack === '1' ||
+        window.doNotTrack === '1';
+      var isAnalyticsGranted = savedConsent === 'granted' && !privacyOptOut;
+      window['ga-disable-' + measurementId] = !isAnalyticsGranted;
+      gtag('consent', 'default', {
+        ad_storage: 'denied',
+        ad_user_data: 'denied',
+        ad_personalization: 'denied',
+        analytics_storage: isAnalyticsGranted ? 'granted' : 'denied'
+      });
+
+      var safeSearch = '';
+      try {
+        var params = new URLSearchParams(window.location.search || '');
+        var allowUtm = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content'];
+        var kept = new URLSearchParams();
+        allowUtm.forEach(function (k) {
+          var v = params.get(k);
+          if (v && v.indexOf('@') === -1 && !/https?:\/\//i.test(v) && v.length <= 120) {
+            kept.set(k, v);
+          }
+        });
+        var qs = kept.toString();
+        safeSearch = qs ? '?' + qs : '';
+      } catch (e) {}
+
+      var safeRef = '';
+      try {
+        if (document.referrer) {
+          var refUrl = new URL(document.referrer);
+          safeRef = refUrl.origin + refUrl.pathname;
+        }
+      } catch (e) {}
+
+      try {
+        if (window.history && window.history.replaceState && (window.location.search !== safeSearch || window.location.hash)) {
+          window.history.replaceState(null, '', window.location.pathname + safeSearch);
+        }
+      } catch (e) {}
+
+      if (isAnalyticsGranted) {
+        window.__cuNfaGtagConfigured = true;
+        gtag('js', new Date());
+        gtag('config', 'G-B188NWEDBP', {
+          send_page_view: false,
+          allow_google_signals: false,
+          allow_ad_personalization_signals: false,
+          page_location: window.location.origin + window.location.pathname + safeSearch,
+          page_referrer: safeRef
+        });
+      }
+    })();
+  </script>
+  <script defer src="/analytics.js?v=2"></script>
 </head>
 
 <body>
@@ -2324,7 +2391,7 @@
 
     <div id="loginModeBadge" style="display:none;"></div>
 
-    <form id="loginForm" onsubmit="event.preventDefault(); doLogin();" style="margin-top:16px;text-align:left;">
+    <form id="loginForm" action="/" onsubmit="event.preventDefault(); doLogin();" style="margin-top:16px;text-align:left;">
       <label for="loginEmail" style="font-size:12px;font-weight:600;color:var(--text);display:block;margin-bottom:6px;">Username or Email</label>
       <input id="loginEmail" name="email" type="text" placeholder="e.g. arul.v or name@christuniversity.in" autocomplete="username"
         style="margin-bottom:14px;" />
@@ -2950,6 +3017,19 @@
     const API = '/api';
     let TOKEN = localStorage.getItem('token') || '';
     let USER = JSON.parse(localStorage.getItem('user') || 'null');
+    let pendingLoginMethod = null;
+    function trackGaPageView(pagePath, pageTitle) {
+      if (window.cuNfaAnalytics && typeof window.cuNfaAnalytics.trackPageView === 'function') {
+        window.cuNfaAnalytics.trackPageView(pagePath, pageTitle);
+      } else {
+        window.__cuNfaPendingPageView = { pagePath, pageTitle };
+      }
+    }
+    function trackGaLoginSuccess(method) {
+      if (window.cuNfaAnalytics && typeof window.cuNfaAnalytics.trackLoginSuccess === 'function') {
+        window.cuNfaAnalytics.trackLoginSuccess(method);
+      }
+    }
     window.setSessionToken = function(t, u = null) {
       TOKEN = t || '';
       if (t) localStorage.setItem('token', t);
@@ -4045,6 +4125,7 @@
     function handleSessionExpired(reason = 'Your session has expired. Please sign in again.') {
       if (isLoggingOut) return;
       isLoggingOut = true;
+      pendingLoginMethod = null;
 
       try {
         activeAbortController.abort();
@@ -4079,6 +4160,7 @@
         errEl.style.display = 'flex';
       }
       initLoginMode();
+      trackGaPageView('/login', 'CU-NFA — Sign In');
       isLoggingOut = false;
     }
 
@@ -4244,6 +4326,7 @@
           showMustChangePasswordModal();
           return;
         }
+        pendingLoginMethod = 'password';
         await boot();
       } catch (e) {
         if (errEl) {
@@ -4378,6 +4461,7 @@
           showMustChangePasswordModal();
           return;
         }
+        pendingLoginMethod = 'mfa';
         await boot();
       } catch (e) {
         if (errEl) {
@@ -4628,6 +4712,7 @@
           errEl.textContent = '';
         }
       }
+      trackGaPageView('/password-change-required', 'CU-NFA — Mandatory Password Change');
     }
 
     async function submitMustChangePassword() {
@@ -4689,6 +4774,7 @@
         }
         const modal = document.getElementById('modalMustChangePassword');
         if (modal) modal.style.display = 'none';
+        pendingLoginMethod = 'password_setup';
         boot();
       } catch (e) {
         if (errEl) {
@@ -4808,6 +4894,7 @@
           localStorage.setItem('user', JSON.stringify(USER));
         }
       } catch (e) {
+        pendingLoginMethod = null;
         console.warn('[Boot] Session verification failed:', e.message);
         return;
       }
@@ -4822,6 +4909,7 @@
           api('/budgets/budget-types').catch(() => [])
         ]);
       } catch (err) {
+        pendingLoginMethod = null;
         console.error('[Boot] Failed to load reference data:', err);
         return;
       }
@@ -4854,6 +4942,11 @@
       document.getElementById('nav').innerHTML = tabs.map(t =>
         `<button data-tab="${t}" onclick="showTab('${t}')">${TAB_LABEL[t] || t}</button>`
       ).join('');
+      if (pendingLoginMethod) {
+        const loginMethodToTrack = pendingLoginMethod;
+        pendingLoginMethod = null;
+        trackGaLoginSuccess(loginMethodToTrack);
+      }
       showTab(tabs[0]);
     }
 
@@ -4909,6 +5002,8 @@
       document.body.classList.remove('modal-open');
       currentTab = tab;
       window.currentTab = tab;
+      const safeTabSlug = String(tab || 'dashboard').replace(/[^a-zA-Z0-9_-]/g, '');
+      trackGaPageView(`/${safeTabSlug}`, `CU-NFA — ${TAB_LABEL[tab] || safeTabSlug}`);
       updateHeaderNavOffset();
       window.scrollTo({ top: 0, behavior: 'instant' });
       [...document.querySelectorAll('nav button')].forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
@@ -6450,7 +6545,7 @@
             <div style="font-size:12.5px;color:var(--text-muted);margin-bottom:12px;">
               Uploading invoice for <strong>${escapeHtml(refNo)}</strong>. Remaining uninvoiced balance: <strong style="color:var(--success);">${inr(remaining)}</strong> (Approved: ${inr(approved)}).
             </div>
-            <form id="uploadInvoiceForm" onsubmit="event.preventDefault(); submitUploadInvoice('${nfaId}', ${remaining});">
+            <form id="uploadInvoiceForm" action="/" onsubmit="event.preventDefault(); submitUploadInvoice('${nfaId}', ${remaining});">
               <div class="grid2" style="gap:10px;margin-bottom:10px;">
                 <div>
                   <label class="field-label" for="invModalNumber" style="font-size:11.5px;">Invoice Number *</label>
@@ -6604,7 +6699,7 @@
             <div style="font-size:13px;color:#475569;margin-bottom:12px;">
               Vendor: <strong>${escapeHtml(vendor)}</strong> · Amount: <strong style="color:var(--primary);">${inr(amount)}</strong>
             </div>
-            <form id="verifyInvoiceForm" onsubmit="event.preventDefault(); submitVerifyInvoice('${invoiceId}');">
+            <form id="verifyInvoiceForm" action="/" onsubmit="event.preventDefault(); submitVerifyInvoice('${invoiceId}');">
               <div style="margin-bottom:12px;">
                 <label class="field-label" for="verifyReturnRemarks" style="font-size:12px;">Verification Decision *</label>
                 <div style="display:flex;gap:16px;margin-top:6px;">
@@ -6681,7 +6776,7 @@
             <div style="font-size:13px;color:#475569;margin-bottom:12px;">
               Vendor: <strong>${escapeHtml(vendor)}</strong> · Invoice Amount: <strong style="color:var(--primary);">${inr(amount)}</strong>
             </div>
-            <form id="paymentInvoiceForm" onsubmit="event.preventDefault(); submitPaymentInvoice('${invoiceId}');">
+            <form id="paymentInvoiceForm" action="/" onsubmit="event.preventDefault(); submitPaymentInvoice('${invoiceId}');">
               <div class="grid2" style="gap:10px;margin-bottom:10px;">
                 <div>
                   <label class="field-label" for="payModalStatus" style="font-size:11.5px;">Payment Status *</label>
@@ -6783,7 +6878,7 @@
                   <strong>Finance Return Reason:</strong> ${escapeHtml(targetInvoice.return_reason)}
                 </div>
               ` : ''}
-              <form id="editInvoiceForm" onsubmit="event.preventDefault(); submitEditInvoice('${invoiceId}');">
+              <form id="editInvoiceForm" action="/" onsubmit="event.preventDefault(); submitEditInvoice('${invoiceId}');">
                 <div class="grid2" style="gap:10px;margin-bottom:10px;">
                   <div>
                     <label class="field-label" for="editInvNumber" style="font-size:11.5px;">Invoice Number *</label>
@@ -7260,7 +7355,7 @@
         <div style="font-size:12.5px;color:var(--text-muted);margin-bottom:14px;">
           Log revenue collected from approved events. Supporting receipts or bank credit advice must be attached for Finance Office verification.
         </div>
-        <form id="recordRevenueForm" onsubmit="event.preventDefault(); submitRecordRevenue();">
+        <form id="recordRevenueForm" action="/" onsubmit="event.preventDefault(); submitRecordRevenue();">
           <div style="margin-bottom:12px;">
             <label class="field-label" for="revModalNfa" style="font-size:11.5px;">Select Approved Event Note for Approval *</label>
     <select name="revModalNfa" id="revModalNfa" required style="font-size:12.5px;">
@@ -10015,7 +10110,7 @@
             <div style="font-size:13px;color:#475569;margin-bottom:12px;">
               Resource Person: <strong>${escapeHtml(rpName)}</strong> · Proposed Honorarium: <strong>${inr(honorarium)}</strong>
             </div>
-            <form onsubmit="event.preventDefault(); submitRpPaymentTracking('${nfaId}', '${bankDetailId}');">
+            <form action="/" onsubmit="event.preventDefault(); submitRpPaymentTracking('${nfaId}', '${bankDetailId}');">
               <div class="grid2" style="gap:10px;margin-bottom:10px;">
                 <div>
                   <label class="field-label" for="rpPayStatus" style="font-size:11.5px;">Tracking Status *</label>
@@ -14277,6 +14372,8 @@
       } else {
         boot();
       }
+    } else {
+      trackGaPageView('/login', 'CU-NFA — Sign In');
     }
   </script>
 </body>

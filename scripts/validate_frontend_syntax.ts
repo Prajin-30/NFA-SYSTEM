@@ -55,33 +55,34 @@ while ((scriptMatch = scriptRegex.exec(html)) !== null) {
     console.error(`     Stack: ${err.stack}`);
   }
 
-  // 2. Verify mandatory core functions are declared in script
-  const requiredFunctions = [
-    'togglePasswordVisibility',
-    'doLogin',
-    'boot',
-    'api',
-    'openModal',
-    'closeModal',
-    'showTab',
-    'renderHome',
-    'renderNfas',
-    'renderBudgets',
-    'createNfa',
-  ];
-
-  console.log(`\n[Core Functions] Checking presence of critical frontend functions...`);
-  for (const fnName of requiredFunctions) {
-    const fnRegex = new RegExp(`\\bfunction\\s+${fnName}\\b|\\b${fnName}\\s*=\\s*(?:async\\s+)?function|\\basync\\s+function\\s+${fnName}\\b`, 'i');
-    if (fnRegex.test(code)) {
-      console.log(`  ✅ Function "${fnName}" is declared`);
-    } else {
-      errorsFound++;
-      console.error(`  ❌ Missing required function: "${fnName}"`);
-    }
-  }
-
   scriptIndex++;
+}
+
+// 2. Verify mandatory core functions are declared across inline scripts
+const allInlineScripts = scriptBodies.join('\n');
+const requiredFunctions = [
+  'togglePasswordVisibility',
+  'doLogin',
+  'boot',
+  'api',
+  'openModal',
+  'closeModal',
+  'showTab',
+  'renderHome',
+  'renderNfas',
+  'renderBudgets',
+  'createNfa',
+];
+
+console.log(`\n[Core Functions] Checking presence of critical frontend functions...`);
+for (const fnName of requiredFunctions) {
+  const fnRegex = new RegExp(`\\bfunction\\s+${fnName}\\b|\\b${fnName}\\s*=\\s*(?:async\\s+)?function|\\basync\\s+function\\s+${fnName}\\b`, 'i');
+  if (fnRegex.test(allInlineScripts)) {
+    console.log(`  ✅ Function "${fnName}" is declared`);
+  } else {
+    errorsFound++;
+    console.error(`  ❌ Missing required function: "${fnName}"`);
+  }
 }
 
 // 3. Extract and validate all static HTML event attributes (outside <script>)

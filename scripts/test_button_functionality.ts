@@ -101,9 +101,16 @@ async function runTests() {
 
   // --- PHASE 1: FRONTEND FUNCTION DECLARATION AUDIT ---
   console.log('--- PHASE 1: FRONTEND FUNCTION DECLARATION & HANDLER AUDIT ---');
-  const scriptMatch = html.match(/<script\b[^>]*>([\s\S]*?)<\/script>/i);
-  assert(Boolean(scriptMatch), 'Frontend HTML contains inline <script> block');
-  const scriptCode = scriptMatch ? scriptMatch[1] : '';
+  const scriptRegex = /<script\b([^>]*)>([\s\S]*?)<\/script>/gi;
+  const inlineScripts: string[] = [];
+  let sm: RegExpExecArray | null;
+  while ((sm = scriptRegex.exec(html)) !== null) {
+    if (!/\bsrc\s*=/i.test(sm[1])) {
+      inlineScripts.push(sm[2]);
+    }
+  }
+  assert(inlineScripts.length > 0, 'Frontend HTML contains inline <script> block');
+  const scriptCode = inlineScripts.join('\n');
 
   const mandatoryButtonFunctions = [
     'confirmDeleteDraft',
